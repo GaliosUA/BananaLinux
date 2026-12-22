@@ -74,7 +74,7 @@ third-party licences its build lists in THIRD_PARTY_LICENSES.txt) is downloaded 
 GPL-3.0, zlib) is built from its 1.7.0 source with one change, `buildroot/package/pokedaisy/0001-*.patch` (its
 companion on the second screen, until a PokeDaisy release has it); the image has its licences, the patch and where
 its source is in /usr/lib/pokedaisy. On BananaOS versions without it, the Store downloads its release from
-pokedaisy.com. BananaBrowser (MIT, by belzerra) is not in the image: the Store downloads its release zip from GitHub
+pokedaisy.com. DSperate standalone (both images: `buildroot/package/dsperate`; GPL-3.0-or-later, by beebono; its vendored teakra (MIT), FAAD2 (GPL-2.0-or-later, from Nero AG) and rcheevos keep their licences in its tree) is built from its pinned commit; the image has its licence at /usr/share/licenses/dsperate. BananaBrowser (MIT, by belzerra) is not in the image: the Store downloads its release zip from GitHub
 (the upstream archive bundles Debian ARM64 runtime libraries including WPE WebKit, GStreamer, Mesa, GLib, libstdc++,
 libx265 and DejaVu fonts).
 

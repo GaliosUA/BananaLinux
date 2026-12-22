@@ -154,8 +154,9 @@ put one back, as a choice. Romhost's Homeport decides for itself which states mo
 Settings > Nintendo DS holds the emulator and Quick resume, then only the chosen emulator's own settings, each kept in
 that emulator's files: SuperDrastic's shader and CPU clock in `banana/superdrastic.conf` (`DSFLIP_SHADER`,
 `DSFLIP_CPUGOV`) and its 3D resolution in `drastic.cfg` (`hires_3d`); BananaDS's shader, 3D resolution and the rest in
-`/data/bananads/bananads.conf` (`kms.shader`, `render.scale`, ...). Both draw 3D with the Gengis Engine, always (no
-setting: the launchers set it). A new emulator gets its own file and its own rows in `ui/src/settings.cpp` (one
+`/data/bananads/bananads.conf` (`kms.shader`, `render.scale`, ...). SuperDrastic and BananaDS draw 3D with the Gengis
+Engine, always (no setting: the launchers set it); DSperate draws it with its own software renderer, or on the GPU when
+its page turns GPU 3D on. A new emulator gets its own file and its own rows in `ui/src/settings.cpp` (one
 `add(...)` line per setting: its file, key, names and values, under its `emu` branch).
 
 The microphone has a row each. SuperDrastic's one key is both: `DSHOOK_MIC_THRESH` is its sensitivity and `0` turns
@@ -277,6 +278,16 @@ wins over the file and would freeze the settings screen's choices. Both launcher
 frame statistics in the log) or `BANANADS_POWER_CPU_LATENCY_US=100` (the cores kept out of deep idle while a game
 runs: ~1.5% faster, a battery cost not measured yet). BananaDS needs no BIOS or firmware files (melonDS's FreeBIOS and a
 generated firmware).
+
+## DSperate
+
+DSperate (beebono/DSperate: a reimplementation aiming at DraStic-level performance, its JIT and software renderer checked against melonDS) is the third DS emulator, chosen like the other two (`nds_emulator = dsperate`, a game's own line in `nds-per-game.conf`). DSi games still go to BananaDS for now (DSperate's DSi mode wants the BIOS pair and a NAND dump, which a card may not have).
+
+- **The package** (`buildroot/package/dsperate`): DSperate at a pinned commit, built with CMake for the handhelds (its A64 recompiler and NEON kernels, `-mcpu=cortex-a55`, SDL frontend). `/usr/bin/dsperate` (and `dsperate-headless`, its measurement harness). Its Vulkan lean rasterizer compiles against vulkan-headers and loads the Vulkan loader at run time; the image has no Vulkan stack yet, so there it falls back to its OpenGL ES lean path (1x) and then to the software renderer, which is the default.
+- **The display**: SDL's KMSDRM driver, one window per panel (`--dual-window`, display 0 the top panel through `SDL_KMSDRM_FIRST`), frames flipped on vblank. Without DRM master it falls back to SDL's renderer on the dummy driver's stacked panels.
+- **Files**: settings and saves under `/data/dsperate` (its own `dsperate.ini` under `.config/dsperate/`, battery saves in `saves/` — named and sized like BananaDS's, but not yet in the `nds-saves` pair until the format is verified); save states in `/data/states/nds` (its own `.dss` format, kept apart from the others'); BIOS files from `/data/bios` when there; logs in `/data/banana/logs/dsperate/`.
+- **Settings**: the emulator choice above, then its page (Nintendo DS > DSperate) writes `/data/dsperate/banana.conf`, which the launcher turns into `--gpu3d`/`--gpu3d-scale` flags: GPU 3D on or off, and its resolution (1x to 4x by halves) when on. The pad's face buttons follow SDL's mapping (its own log notes the correction it makes); the shared L2/R2/L3/R3 jobs, the microphone gate and Quick resume's state loading are not wired yet (a resumed game starts at its title screen; its battery save is still written).
+- **Clocks**: the system's `perf` profile from `systems.conf` (`superdrastic`: performance governor before the game, as for the other two).
 
 ## DOS
 

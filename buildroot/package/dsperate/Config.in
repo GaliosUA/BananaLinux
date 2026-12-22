@@ -1,0 +1,13 @@
+config BR2_PACKAGE_DSPERATE
+	bool "dsperate"
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_SDL2_KMSDRM
+	select BR2_PACKAGE_VULKAN_HEADERS
+	help
+	  DSperate, a Nintendo DS emulator (beebono/DSperate): a reimplementation
+	  aiming at DraStic-level performance, checked against melonDS. Its
+	  launcher is /usr/libexec/banana/run-dsperate (docs/EMULATORS.md says
+	  what it is given and what is expected of it); Settings > Nintendo DS >
+	  Emulator switches the DS shelf to it.

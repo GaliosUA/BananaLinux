@@ -1,0 +1,27 @@
+#!/bin/sh
+# Nintendo DS: DSperate (docs/EMULATORS.md is the contract this launcher keeps). One KMSDRM window per
+# panel (dual-window), its own saves and states for now (not yet in nds-saves' shared pair: its battery
+# files are named and sized like BananaDS's, to be verified before they join the sync), BIOS files from
+# /data/bios when there, and the GPU 3D rows from Settings (banana.conf here) as command line flags.
+#   run-dsperate <rom>
+D=/data/dsperate                        # its settings (dsperate.ini under .config/dsperate) and saves
+L=/data/banana/logs/dsperate            # its logs, readable on a computer
+mkdir -p $D/saves $L /data/states/nds /data/bios
+[ -f $L/dsperate.log ] && mv -f $L/dsperate.log $L/dsperate.1.log
+export HOME=$D XDG_RUNTIME_DIR=/run
+export SDL_VIDEODRIVER=kmsdrm
+export SDL_KMSDRM_FIRST=${BANANA_TOP:-DSI-2}   # display 0 is the top panel (sdl2 patch 0001)
+ARGS="--dual-window --saves $D/saves --states /data/states/nds"
+for b in bios9 bios7 firmware; do
+    [ -f /data/bios/$b.bin ] && ARGS="$ARGS --$b /data/bios/$b.bin"
+done
+# Settings > Nintendo DS > DSperate: GPU 3D and its resolution from banana.conf beside this file's settings
+C=$D/banana.conf
+if [ -f $C ] && grep -q '^gpu3d *= *on' $C; then
+    s=$(sed -n 's/^gpu3d_scale *= *//p' $C | head -1)
+    ARGS="$ARGS --gpu3d --gpu3d-scale ${s:-2}"
+fi
+# Quick resume's state from the last quit (Power off after sleeping): DSperate's auto slot is not yet
+# wired to /run/banana/resume-once, so a game resumed this way starts from its title screen; its battery
+# save is written either way. (TODO: pass --load-state once its auto-slot file is named reliably.)
+exec /usr/bin/dsperate $ARGS "$1" >>$L/dsperate.log 2>&1
