@@ -8,8 +8,8 @@
 #
 ################################################################################
 
-BANANADS_VERSION = b735f96b3acf8bfaba12004c7a7d53a3e95d5355
-BANANADS_SITE = https://github.com/Bananalinux/SuperDrastic.git
+BANANADS_VERSION = fc83091894d4161f725096b2ab7f4f44d3c69bb0
+BANANADS_SITE = https://github.com/GaliosUA/SuperDrastic.git
 BANANADS_SITE_METHOD = git
 BANANADS_SUBDIR = bananads
 BANANADS_LICENSE = GPL-3.0+
