@@ -666,11 +666,11 @@ namespace banana
 		items.back().hints = { "Full brightness.", "Softer lights.", "No lights." };
 		// Nintendo DS: what both emulators share first (the emulator, the buttons, quick resume, the DS's language and
 		// name), then Emulator configurations: a page for each emulator's own settings, in that emulator's files, both
-		// whichever is chosen (to set one up before switching to it), as Other systems' Per system configurations. Both draw the DS's 3D with SuperDrastic's Gengis Engine, always (run-drastic, run-bananads).
+		// whichever is chosen (to set one up before switching to it), as Other systems' Per system configurations. SuperDrastic and BananaDS draw the DS's 3D with SuperDrastic's Gengis Engine, always (run-drastic, run-bananads); DSperate has its own software/GPU renderers (run-dsperate).
 		const char* N = "Nintendo DS";
 		add(N, "nds", "Emulator", "Which emulator plays DS games. X on a game picks one for that game only.",
-			menu, "nds_emulator", { "SuperDrastic", "BananaDS" }, { "superdrastic", "bananads" });
-		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Banana's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations." };
+			menu, "nds_emulator", { "SuperDrastic", "BananaDS", "DSperate" }, { "superdrastic", "bananads", "dsperate" });
+		items.back().hints = { "DraStic: the fastest. Its own settings are in Emulator configurations.", "Banana's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.", "A reimplementation checked against melonDS, with its own GPU 3D. Its own settings are in Emulator configurations." };
 		add(N, "nds", "Quick resume", "What quitting a game does.",
 			menu, "quick_resume", { "Off", "On" }, { "off", "on" });
 		items.back().hints = { "Quitting ends the game. Next time it starts from its title screen.", "Quitting keeps your place, even through a shutdown. Next time the game carries on from there." };
@@ -688,6 +688,7 @@ namespace banana
 			const char* EC = "Emulator configurations";
 			add(EC, "nds", "SuperDrastic", "DraStic's settings: picture, speed, sound and hotkeys.", "", "nds_emu_sd", {}, {}, Item::PAGE);
 			add(EC, "nds", "BananaDS", "BananaDS's settings: picture, speed, sound and hotkeys.", "", "nds_emu_bds", {}, {}, Item::PAGE);
+			add(EC, "nds", "DSperate", "DSperate's settings: its GPU 3D and resolution.", "", "nds_emu_dsp", {}, {}, Item::PAGE);
 		}
 		std::vector<std::string> shaderNames, shaderValues;
 		shaderChoices(data, shaderNames, shaderValues);
@@ -744,6 +745,20 @@ namespace banana
 			add(BD, "nds", "Hotkeys", "The buttons that do something in BananaDS's games.", "", "hotkeys_bds", {}, {}, Item::PAGE);
 			add(BD, "nds", "Reset BananaDS", "Restores BananaDS's settings. Saves, states and game clocks stay. Press A twice.",
 				"", "nds-reset-bananads", { "" }, { "" }, Item::ACTION);
+		}
+		// the DSperate page (Nintendo DS > DSperate): /data/dsperate/banana.conf, read by run-dsperate into
+		// command line flags (its own dsperate.ini is DSperate's; the launcher's file is Banana's, like the
+		// other emulators' --settings-- names in this menu kept free of a second writer)
+		{
+			const char* DSP = "DSperate";
+			const std::string dsp = "/data/dsperate/banana.conf";
+			add(DSP, "nds", "GPU 3D", "Draws DS games' 3D on the GPU instead of the software renderer.",
+				dsp, "gpu3d", { "Off", "On" }, { "off", "on" });
+			items.back().hints = { "The software renderer: exact, as on a DS.", "The GPU renderer: sharper 3D at the resolution below, where the GPU offers it." };
+			add(DSP, "nds", "3D resolution", "How sharp DS games' 3D is drawn, with GPU 3D on.",
+				dsp, "gpu3d_scale", { "1x", "1.5x", "2x", "2.5x", "3x", "4x" }, { "1", "1.5", "2", "2.5", "3", "4" });
+			items.back().def = "2";
+			items.back().hints = { "The DS's own size: the lightest.", "Half again the DS's size.", "Twice the DS's size: sharper 3D.", "Two and a half times the DS's size.", "Three times the DS's size. A busy 3D scene can slow down.", "Four times the DS's size. A busy 3D scene can slow down." };
 		}
 		// the SuperDrastic page (Nintendo DS > SuperDrastic): superdrastic.conf and DraStic's drastic.cfg
 		{
@@ -7011,8 +7026,8 @@ namespace banana
 	}
 
 	// ---- the game page: a DS game's own emulator and shader ------------------------------------------------------
-	static const char* GAME_EMUS[] = { "", "superdrastic", "bananads" };
-	static const char* GAME_EMU_NAMES[] = { "", "SuperDrastic", "BananaDS" };
+	static const char* GAME_EMUS[] = { "", "superdrastic", "bananads", "dsperate" };
+	static const char* GAME_EMU_NAMES[] = { "", "SuperDrastic", "BananaDS", "DSperate" };
 	// a Game Boy Advance game's own emulator (banana/gba-per-game.conf, read by banana-ui as it starts the game: gbarun.h,
 	// #322): the list's line, Banana's own (RetroArch, the game panel and its companions), or GBA DS (kyannon/gba-ds)
 	static const char* GBA_EMUS[] = { "", "banana", "gbads" };
@@ -7374,7 +7389,7 @@ namespace banana
 		if (deletableRom(path)) pgRows.push_back(PG_DELETE);	// (last: never the row the page opens on)
 		std::string cur = gameEmulator(romName);
 		pgEmu = 0;
-		for (int i = 1; i < 3; i++) if (cur == GAME_EMUS[i]) pgEmu = i;
+		for (int i = 1; i < 4; i++) if (cur == GAME_EMUS[i]) pgEmu = i;
 		// the shaders as Settings lists them (the card's included, as they are now), after "As in Settings"
 		std::vector<std::string> names, values;
 		shaderChoices(data, names, values);
@@ -7445,7 +7460,7 @@ namespace banana
 				pgChanged = true;
 				return MOVED;
 			}
-			if (row == PG_EMU) pgEmu = (pgEmu + d + 3) % 3;
+			if (row == PG_EMU) pgEmu = (pgEmu + d + 4) % 4;
 			else if (row == PG_GBA)
 			{
 				pgGba = (pgGba + d + 3) % 3;
@@ -7612,7 +7627,7 @@ namespace banana
 		SPal p = pal(light);
 		const std::string menu = data + "/settings.conf";
 		std::string global = getConfValue(menu, "nds_emulator", getConfValue("/etc/banana/settings.conf", "nds_emulator", "superdrastic"));
-		if (global != "bananads") global = "superdrastic";
+		if (global != "bananads" && global != "dsperate") global = "superdrastic";
 		// the emulator this game runs in, and Settings' shader for that emulator (each keeps its own)
 		const std::string emu = pgEmu ? GAME_EMUS[pgEmu] : global;
 		std::string gsh = emu == "bananads" ? getConfValue("/data/bananads/bananads.conf", "kms.shader", "") : "";
@@ -7620,7 +7635,7 @@ namespace banana
 		std::string gshName = gsh;
 		for (size_t i = 1; i < pgShaderValues.size(); i++) if (pgShaderValues[i] == gsh) gshName = pgShaderNames[i];
 		const std::string gbaValue = pgGba ? std::string(GBA_EMU_NAMES[pgGba]) : std::string("As the list");
-		const std::string emuValue = pgEmu ? std::string(GAME_EMU_NAMES[pgEmu]) : std::string("As in Settings (") + (global == "bananads" ? "BananaDS" : "SuperDrastic") + ")";
+		const std::string emuValue = pgEmu ? std::string(GAME_EMU_NAMES[pgEmu]) : std::string("As in Settings (") + (global == "bananads" ? "BananaDS" : global == "dsperate" ? "DSperate" : "SuperDrastic") + ")";
 		const std::string shValue = pgShader ? pgShaderNames[pgShader] : "As in Settings: " + gshName;	// (names have brackets of their own)
 		// Settings' Threaded 3D (DraStic's drastic.cfg) and the microphone of the emulator this game runs in
 		const std::string g3d = getConfValue("/data/drastic/config/drastic.cfg", "threaded_3d", getConfValue("/usr/share/drastic/config/drastic.cfg", "threaded_3d", "0"));
