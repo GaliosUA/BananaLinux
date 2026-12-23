@@ -13,10 +13,13 @@ MESA3D_PANFROST_INSTALL_STAGING = YES
 MESA3D_PANFROST_PROVIDES = libegl libgles libgbm
 MESA3D_PANFROST_DEPENDENCIES = host-bison host-flex host-python-mako host-python-packaging host-python-pyyaml libdrm zlib
 
-# Panfrost alone, on DRM with no window system; no LLVM (Bifrost's compiler is Mesa's own), no OpenCL, no video
+# Panfrost alone, on DRM with no window system; no LLVM (Bifrost's compiler is Mesa's own), no OpenCL, no video.
+# The PanVK Vulkan driver is built too (in-tree kernel driver, no kbase): DSperate's GPU rasterizer
+# dlopens libvulkan at run time (vulkan-loader, selected by dsperate's Config.in); without a Vulkan
+# device it falls back to OpenGL ES and then to its software renderer.
 MESA3D_PANFROST_CONF_OPTS = \
 	-Dgallium-drivers=panfrost \
-	-Dvulkan-drivers= \
+	-Dvulkan-drivers=panfrost \
 	-Dplatforms= \
 	-Dllvm=disabled \
 	-Dglx=disabled \

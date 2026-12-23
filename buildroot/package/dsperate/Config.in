@@ -5,6 +5,7 @@ config BR2_PACKAGE_DSPERATE
 	select BR2_PACKAGE_SDL2
 	select BR2_PACKAGE_SDL2_KMSDRM
 	select BR2_PACKAGE_VULKAN_HEADERS
+	select BR2_PACKAGE_VULKAN_LOADER
 	help
 	  DSperate, a Nintendo DS emulator (beebono/DSperate): a reimplementation
 	  aiming at DraStic-level performance, checked against melonDS. Its
