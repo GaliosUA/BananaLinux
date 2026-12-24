@@ -30,9 +30,14 @@ DSPERATE_CONF_OPTS = \
 	-DDSPERATE_WAYLAND=OFF \
 	-DDSPERATE_TUNE=-mcpu=cortex-a55
 
+# Upstream has no install() rules, so the binaries are copied by hand. Buildroot's cmake-package
+# configures in-tree (the build files land in $(@D) itself, objects under src/...), so the executables
+# are at src/frontend/... relative to $(@D) -- not in a build/ subdirectory, which only an
+# out-of-source configure creates. (The first CI build linked both binaries fine and then failed here:
+# cannot stat .../build/src/frontend/sdl/dsperate.)
 define DSPERATE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/build/src/frontend/sdl/dsperate $(TARGET_DIR)/usr/bin/dsperate
-	$(INSTALL) -D -m 0755 $(@D)/build/src/frontend/headless/dsperate-headless $(TARGET_DIR)/usr/bin/dsperate-headless
+	$(INSTALL) -D -m 0755 $(@D)/src/frontend/sdl/dsperate $(TARGET_DIR)/usr/bin/dsperate
+	$(INSTALL) -D -m 0755 $(@D)/src/frontend/headless/dsperate-headless $(TARGET_DIR)/usr/bin/dsperate-headless
 endef
 
 $(eval $(cmake-package))
