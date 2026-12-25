@@ -621,6 +621,15 @@ ux_head "$OUT/$size-ux-emu-bds-bot.png" "$OUT/$size-ux-emu-bds-head.png"
 [ "$(ux_diff "$OUT/$size-ux-emu-bds-head.png" "$OUT/$size-ux-sd-page-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > BananaDS opened SuperDrastic's page"; fail=1; }
 sed -i '/^nds_emulator = /d' "$UXFX/data/settings.conf"
 
+# with DSperate chosen, Nintendo DS > Emulator configurations > DSperate opens DSperate's own page (its header isn't
+# SuperDrastic's or BananaDS's, and isn't the Wi-Fi networks page a missing subpage entry used to fall through to)
+echo "nds_emulator = dsperate" >> "$UXFX/data/settings.conf"
+ux_run emu-dsp "home 0; press start; row Emulator configurations nds_emu_dsp; press a; wait 400; shot ux-emu-dsp"
+ux_head "$OUT/$size-ux-emu-dsp-bot.png" "$OUT/$size-ux-emu-dsp-head.png"
+[ "$(ux_diff "$OUT/$size-ux-emu-dsp-head.png" "$OUT/$size-ux-sd-page-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > DSperate opened SuperDrastic's page"; fail=1; }
+[ "$(ux_diff "$OUT/$size-ux-emu-dsp-head.png" "$OUT/$size-ux-emu-bds-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > DSperate opened BananaDS's page"; fail=1; }
+sed -i '/^nds_emulator = /d' "$UXFX/data/settings.conf"
+
 # Look & sound > Scrape artworks > Systems: a row each system artworks come for (Fetch or Skip); Right on the first sets
 # it to Skip (settings.conf's art.<id> = off, which the fetch leaves out)
 ux_run artsys "home 0; press start; row Scrape artworks art_systems; press a; shot ux-artsys; press right; press b; press b; press b"

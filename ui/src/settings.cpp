@@ -1736,6 +1736,7 @@ namespace banana
 				{ "nds_emus", "Emulator configurations" },
 				{ "nds_emu_sd", "SuperDrastic" },
 				{ "nds_emu_bds", "BananaDS" },
+				{ "nds_emu_dsp", "DSperate" },
 				{ "hotkeys_sd", "SuperDrastic hotkeys" },
 				{ "hotkeys_bds", "BananaDS hotkeys" },
 					{ "ra_second", "Second screen", "retroarch_panel" },
@@ -3480,11 +3481,13 @@ namespace banana
 				const Item* e = itemByKey("nds_emulator");
 				if (e && e->at < (int)e->names.size()) v = e->names[e->at];
 			}
-			else if (it.kind == Item::PAGE && (it.key == "nds_emu_sd" || it.key == "nds_emu_bds"))	// the one in use
+			else if (it.kind == Item::PAGE && (it.key == "nds_emu_sd" || it.key == "nds_emu_bds" || it.key == "nds_emu_dsp"))	// the one in use
 			{
 				const Item* e = itemByKey("nds_emulator");
-				bool bds = e && e->at < (int)e->values.size() && e->values[e->at] == "bananads";
-				if (bds == (it.key == "nds_emu_bds")) v = "In use";
+				const std::string cur = e && e->at < (int)e->values.size() ? e->values[e->at] : "";
+				if ((it.key == "nds_emu_sd" && cur == "superdrastic") || (it.key == "nds_emu_bds" && cur == "bananads") ||
+				    (it.key == "nds_emu_dsp" && cur == "dsperate"))
+					v = "In use";
 			}
 			else if (it.kind == Item::PAGE && it.key == "network") { AsNamed named(*this, wstat.connected); v = wstat.connected ? fit(wstat.ssid, true, 19, 300) : (wifiOn() ? "Choose" : ""); nameValue = wstat.connected; }
 			else if (it.kind == Item::PAGE && it.key == "bt_devices") v = btRow();
