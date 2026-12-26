@@ -11,6 +11,12 @@ mkdir -p $D/saves $L /data/states/nds /data/bios
 export HOME=$D XDG_RUNTIME_DIR=/run
 export SDL_VIDEODRIVER=kmsdrm
 export SDL_KMSDRM_FIRST=${BANANA_TOP:-DSI-2}   # display 0 is the top panel (sdl2 patch 0001)
+# DSperate's Vulkan (its GPU 3D at a scale, and the dmabuf present that replaces software scanline scaling) uses
+# the private Mesa 26.3.1 PanVK in mesa3d-panvk26: the system Mesa 25.0 PanVK enumerates no device on the Mali-G52
+# (experimental there, and missing the HOST_CACHED memory type DSperate's device creation requires), and 26.3's
+# PanVK needs its env var to load on Bifrost at all. Only this process sees them (the ICD names one driver file).
+export VK_ICD_FILENAMES=/usr/lib/dsperate/vulkan/panfrost_icd.json
+export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
 ARGS="--dual-window --saves $D/saves --states /data/states/nds"
 for b in bios9 bios7 firmware; do
     [ -f /data/bios/$b.bin ] && ARGS="$ARGS --$b /data/bios/$b.bin"
