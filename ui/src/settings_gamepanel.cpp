@@ -97,9 +97,11 @@ namespace banana
 			"#....#...##.", "#....#...#..", "#....#......", "#....#......", "######......", "............" };
 		const char* const IC_KEY[12] = { "............", "...######...", "..#......#..", ".##########.", ".#........#.",
 			".#.#....#.#.", ".#........#.", ".##########.", "............", "............", "............", "............" };
+		const char* const IC_OCR[12] = { "..####......", ".#....#.....", "#......#....", "#......#....", "#......#....", ".#....#.....",
+			"..####.#....", ".......#....", "........#...", ".........#..", "............", "............" };
 		struct GTile { const char* label; const char* keys; const char* const* icon; };
-		const GTile GTILES[6] = { { "Save", "F + R", IC_SAVE }, { "Load", "F + L", IC_LOAD }, { "Menu", "F + X", IC_LIST },
-			{ "Fast", "F + R2", IC_FFWD }, { "Quit", "F + START", IC_EXIT }, { "Keys", "Tap", IC_KEY } };
+		const GTile GTILES[7] = { { "Save", "F + R", IC_SAVE }, { "Load", "F + L", IC_LOAD }, { "Menu", "F + X", IC_LIST },
+			{ "Fast", "F + R2", IC_FFWD }, { "OCR", "L3", IC_OCR }, { "Quit", "F + START", IC_EXIT }, { "Keys", "Tap", IC_KEY } };
 
 		// ---- the panel's keyboard (gameKeysFrame, gameTouch): a computer's keys with a finger -------------------
 		// 640x480 design coordinates (X() scales them): 10 columns, 4 rows, then a bar of pages and the keys a game
@@ -846,8 +848,8 @@ namespace banana
 				return G_LOADSLOT;
 			}
 		}
-		const int ntiles = vkbd && gTouch ? 6 : 5;
-		const float tstep = ntiles == 6 ? 102 : 122, tw = ntiles == 6 ? 96 : 114;
+		const int ntiles = vkbd && gTouch ? 7 : 6;
+		const float tstep = ntiles == 7 ? 86 : 102, tw = ntiles == 7 ? 80 : 96;
 		for (int i = 0; i < ntiles; i++)
 		{
 			float tx = 18 + i * tstep;
@@ -885,8 +887,8 @@ namespace banana
 		gDown = -1;
 		gFlashUntil = now + 220;
 		if (hit < 0 || hit != was) { gFlash = -1; return G_NONE; }
-		static const GameAction acts[6] = { G_SAVE, G_LOAD, G_MENU, G_FFWD, G_QUIT, G_NONE };
-		if (hit == 5)	// the panel's keyboard
+		static const GameAction acts[7] = { G_SAVE, G_LOAD, G_MENU, G_FFWD, G_OCR, G_QUIT, G_NONE };
+		if (hit == 6)	// the panel's keyboard
 		{
 			gKeysOpen = true; gKeyPage = 0; gKeyTyped.clear();
 			fprintf(stderr, "game panel: keyboard open (%s)\n", vkbd && vkbd->ready() ? "the virtual keyboard is there" : "no virtual keyboard");
@@ -1116,14 +1118,14 @@ namespace banana
 		}
 		}
 		// ---- the tiles: RetroArch's commands by touch, and their buttons
-		const int ntiles = vkbd && gTouch ? 6 : 5;
-		const float tstep = ntiles == 6 ? 102 : 122, tw = ntiles == 6 ? 96 : 114;
+		const int ntiles = vkbd && gTouch ? 7 : 6;
+		const float tstep = ntiles == 7 ? 86 : 102, tw = ntiles == 7 ? 80 : 96;
 		for (int i = 0; i < ntiles; i++)
 		{
 			float x = 18 + i * tstep, y = 300;
 			bool on = gFlash == i;
 			box(on ? "pick" : "slot", on, x, y, tw, 120);
-			Color fg = on ? p.onPick : (i == 4 ? Color::hex(light ? 0xc8303c : 0xff8a96) : p.ink);	// (Quit: a red that reads on either)
+			Color fg = on ? p.onPick : (i == 5 ? Color::hex(light ? 0xc8303c : 0xff8a96) : p.ink);	// (Quit: a red that reads on either)
 			int k = std::max(1, (int)std::lround(3 * s));
 			float ix = std::round(X(x + tw / 2) - 6 * k), iy = std::round(X(y + 16));
 			for (int r = 0; r < 12; r++)
