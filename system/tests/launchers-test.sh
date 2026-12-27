@@ -1272,12 +1272,12 @@ check "$(grep -c "$PD" "$PD/run-pokedaisy")" \
     "$(grep -c '/data/\|one-panel$\|/usr/lib/pokedaisy\|/run/banana/sd2/roms' "$L/run-pokedaisy")" \
     "(the test's copy of run-pokedaisy has the made-up card's paths)"
 # stand <folder> <a line in its pokedaisy-linux>: a stand-in that writes down what SDL and PokeDaisy would get (video
-# driver, panels, second screen, its own folder); it reads the second screen's name without spelling it
+# driver, panels, KMSDRM panel, second screen, its own folder); it reads the second screen's name without spelling it
 stand() { mkdir -p "$1"
     { echo '#!/bin/sh'; echo "# $2"
       echo 'S=$(env | sed -n "s/^POCKET_SEC[A-Z_]*=//p")'
       echo "echo \"\$POCKET_ROM_DIRS\" > '$PD/rom-dirs'"
-      echo "echo \"\${SDL_VIDEODRIVER:-kmsdrm} \${SDL_BANANA_PANELS:--} \${S:--} \${0%/*}\" >> '$PD/log'"; } > "$1/pokedaisy-linux"
+      echo "echo \"\${SDL_VIDEODRIVER:-kmsdrm} \${SDL_BANANA_PANELS:--} \${SDL_KMSDRM_FIRST:--} \${S:--} \${0%/*}\" >> '$PD/log'"; } > "$1/pokedaisy-linux"
     chmod +x "$1/pokedaisy-linux"; }
 # pd <a line in the release's pokedaisy-linux> [what the launcher is given]: what the stand-in in $PD/app got and what
 # the panels were asked, the launcher's exit first, the folders as app and lib
@@ -1300,7 +1300,7 @@ check "$(pd 'PokeDaisy 1.7.0' '')" "0:offscreen stack - below lib,restore," "...
 check "$(pd 'PokeDaisy 1.8.0, POCKET_SECOND_SCREEN=below|right')" "0:offscreen stack - below app,restore," \
     "a release from the Store that has the second screen itself (a newer one): the Store's"
 stand "$PD/data/store/apps/pokedaisy" 'PokeDaisy 1.7.2, POCKET_SECOND_SCREEN=below|right'
-check "$(pd '' "$PD/share/PokeDaisy.app" | grep -c 'below data/store/apps/pokedaisy,restore')" "1" \
+check "$(pd '' "$PD/share/PokeDaisy.app" | grep -c 'stack - below data/store/apps/pokedaisy,restore')" "1" \
     "... and from the image's tile too, once the Store has put it on the card"
 rm -r "$PD/lib" "$PD/data/store"
 mkdir -p "$PD/data/roms/gba" "$PD/sd2/my roms/gba" "$PD/sd2/my roms/nds"
