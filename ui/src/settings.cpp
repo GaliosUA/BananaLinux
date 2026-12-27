@@ -1067,6 +1067,13 @@ namespace banana
 		if (access("/run/banana/sd2/slot", F_OK) == 0)	// a second card slot (bananad's sd2 script): the RG DS Plus
 		add(S, "gear", "Second SD card", "Games on the card in the second slot.", menu, "sd2_roms", { "Show its games", "Off" }, { "on", "off" });
 		items.back().hints = { "Its games show with the others while it's in. exFAT or FAT32.", "Its games stay hidden." };
+		add(S, "gear", "Japanese OCR", "OCR lookup and Anki card creation for Japanese text.", "", "japanese_ocr", {}, {}, Item::PAGE);
+		{
+			const char* JO = "Japanese OCR";
+			add(JO, "gear", "Server address", "AnkiConnect server (host:port) for sending OCR cards.", "", "ocr_anki_server", {}, {}, Item::PAGE);
+			add(JO, "gear", "Dictionary", "Dictionary used for OCR word lookup.", menu, "ocr_dictionary",
+				{ "JMdict", "Kotonohate (EN)", "Kotonohate (JP)" }, { "jmdict", "kotonohate_en", "kotonohate_jp" });
+		}
 		add(S, "gear", "Parental controls", "Only the games you allow, and Settings locked by a PIN.", "", "sys_parental", {}, {}, Item::PAGE);
 		// the Parental controls page (System > Parental controls; settings_parental.cpp)
 		{
@@ -1284,7 +1291,7 @@ namespace banana
 			{ "Network", { "Wi-Fi", "Bluetooth", "File sharing", "Home server", "Network" } },
 			{ "Sleep & power", { "Sleep when idle", "Closing the lid", "Dim when idle", "Power off after sleeping", "Waking up", "LEDs" } },
 			// (the two rows main gained since: the RetroAchievements account and Apps in play time)
-			{ "System", { "Language", "Time zone", "Updates", "Second SD card", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
+			{ "System", { "Language", "Time zone", "Updates", "Second SD card", "Japanese OCR", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
 			{ "SuperDrastic", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Threaded 3D", "Microphone", "Low latency (experimental)", "Hotkeys", "Reset buttons", "Reset DraStic" } },
 			{ "BananaDS", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Timing", "DS CPU speed", "Microphone", "Mic sensitivity", "Edge marking", "Fog", "Low latency (experimental)", "Hotkeys", "Reset BananaDS" } },
 			{ "Picture & sound", { "Shader", "Screen border", "Picture size", "VSync", "Audio latency", "Integer scaling", "Game Boy colours", "GBC colour correction" } },
@@ -1735,6 +1742,7 @@ namespace banana
 					{ "boxart_top_sys", "Top screen per system" },
 					{ "boxart_bottom_sys", "Bottom screen per system" },
 				{ "sys_reset", "Reset options" },
+				{ "japanese_ocr", "Japanese OCR" },
 				{ "theme_options", "Theme options", "accent" },
 				{ "screens_page", "Screens" },
 				{ "sound_page", "Sound", "sounds" },
@@ -1789,6 +1797,7 @@ namespace banana
 			if (it.key == "share_account") { startEntry(ENTRY_SMB_USER, "File sharing", "Name", LIST, shareUser()); return MOVED; }
 			if (it.key == "igdb_account") { startEntry(ENTRY_IGDB_ID, "IGDB login", "Twitch app's Client ID", LIST, account("igdb_client_id")); return MOVED; }
 			if (it.key == "ds_name") { startEntry(ENTRY_DS_NAME, "The DS's name", "10 characters at most", LIST, dsName()); return MOVED; }
+			if (it.key == "ocr_anki_server") { startEntry(ENTRY_OCR_SERVER, "Server address", "AnkiConnect host:port (e.g. 192.168.1.104:8765)", LIST, getConfValue(menu, "ocr_anki_server", "192.168.1.104:8765")); return MOVED; }
 			if (it.key == "ra_account") { startEntry(ENTRY_RA_USER, "RetroAchievements", "Account name", LIST, account("ra_user")); return MOVED; }
 			if (it.key == "bt_devices") { openBluetooth(); return MOVED; }
 			if (const Subpage* s = subpageFrom(it.key))
@@ -3477,6 +3486,7 @@ namespace banana
 			else if (it.kind == Item::PAGE && it.key == "share_account") v = fit(shareUser(), true, 19, 300);
 			else if (it.kind == Item::PAGE && it.key == "igdb_account") v = account("igdb_client_id").empty() || account("igdb_client_secret").empty() ? "Not set" : "Set";
 			else if (it.kind == Item::PAGE && it.key == "ds_name") { v = dsName().empty() ? "Not set" : dsName(); nameValue = v != "Not set"; }
+			else if (it.kind == Item::PAGE && it.key == "ocr_anki_server") { v = getConfValue(menu, "ocr_anki_server", "192.168.1.104:8765"); if (v.empty()) v = "Not set"; nameValue = v != "Not set"; }
 			else if (it.kind == Item::PAGE && it.key == "ra_account") { AsNamed named(*this, !account("ra_user").empty()); v = account("ra_user").empty() ? "Not set" : fit(account("ra_user"), true, 19, 300); nameValue = !account("ra_user").empty(); }
 			else if (it.kind == Item::PAGE && it.key == "scrape") v = scrapeShort();
 			else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = artShort();
@@ -4477,6 +4487,7 @@ namespace banana
 			: entry == ENTRY_HS_CODE && hsKind == "romm" ? "In RomM: Settings > Client API Tokens > Pair device shows a code like ABCD-1234, good for 60 seconds. A client token (rmm_...) works too. START when it is typed."
 			: entry == ENTRY_HS_CODE ? "The code Homeport shows under ROMs > Pair a device. START when it is typed."
 			: entry == ENTRY_DS_NAME ? "A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in both emulators' settings (DraStic's drastic.cfg, BananaDS's bananads.conf)."
+			: entry == ENTRY_OCR_SERVER ? "AnkiConnect server as host:port (default 192.168.1.104:8765). A types the key, B deletes, L symbols (dot and colon), START when it is typed."
 			: entry == ENTRY_GAME_NAME || entry == ENTRY_GAME_SORT ? "A types the key, B deletes, X capitals, L symbols, Y a space, START when it is typed. Kept in banana/game-titles.tsv on the card."
 			: entry == ENTRY_ART_SEARCH ? "A types the key, B deletes, X capitals, L symbols, Y a space, START looks. A few words of the name are enough: the closest names come first."
 			: entry == ENTRY_GET_SEARCH ? "A types the key, B deletes, X capitals, L symbols, Y a space, START searches the server's games: part of a title or a file name is enough. Nothing typed: every game again."
@@ -7964,6 +7975,16 @@ namespace banana
 			std::string v = trim(pw);
 			if (v.size() > 10) { message = "The DS takes 10 characters at most; this one has " + std::to_string(v.size()) + "."; return MOVED; }
 			setDsName(v);
+			pw.clear();
+			page = entryBack;
+			message.clear();
+			return CHANGED;
+		}
+		case ENTRY_OCR_SERVER:
+		{
+			std::string v = trim(pw);
+			if (v.empty()) v = "192.168.1.104:8765";
+			setConfValue(menu, "ocr_anki_server", v);
 			pw.clear();
 			page = entryBack;
 			message.clear();
