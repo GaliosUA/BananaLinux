@@ -1797,7 +1797,7 @@ namespace banana
 			if (it.key == "share_account") { startEntry(ENTRY_SMB_USER, "File sharing", "Name", LIST, shareUser()); return MOVED; }
 			if (it.key == "igdb_account") { startEntry(ENTRY_IGDB_ID, "IGDB login", "Twitch app's Client ID", LIST, account("igdb_client_id")); return MOVED; }
 			if (it.key == "ds_name") { startEntry(ENTRY_DS_NAME, "The DS's name", "10 characters at most", LIST, dsName()); return MOVED; }
-			if (it.key == "ocr_anki_server") { startEntry(ENTRY_OCR_SERVER, "Server address", "AnkiConnect host:port (e.g. 192.168.1.104:8765)", LIST, getConfValue(menu, "ocr_anki_server", "192.168.1.104:8765")); return MOVED; }
+			if (it.key == "ocr_anki_server") { startEntry(ENTRY_OCR_SERVER, "Server address", "AnkiConnect host:port (e.g. 192.168.1.104:8765)", LIST, getConfValue(data + "/settings.conf", "ocr_anki_server", "192.168.1.104:8765")); return MOVED; }
 			if (it.key == "ra_account") { startEntry(ENTRY_RA_USER, "RetroAchievements", "Account name", LIST, account("ra_user")); return MOVED; }
 			if (it.key == "bt_devices") { openBluetooth(); return MOVED; }
 			if (const Subpage* s = subpageFrom(it.key))
@@ -3486,7 +3486,7 @@ namespace banana
 			else if (it.kind == Item::PAGE && it.key == "share_account") v = fit(shareUser(), true, 19, 300);
 			else if (it.kind == Item::PAGE && it.key == "igdb_account") v = account("igdb_client_id").empty() || account("igdb_client_secret").empty() ? "Not set" : "Set";
 			else if (it.kind == Item::PAGE && it.key == "ds_name") { v = dsName().empty() ? "Not set" : dsName(); nameValue = v != "Not set"; }
-			else if (it.kind == Item::PAGE && it.key == "ocr_anki_server") { v = getConfValue(menu, "ocr_anki_server", "192.168.1.104:8765"); if (v.empty()) v = "Not set"; nameValue = v != "Not set"; }
+			else if (it.kind == Item::PAGE && it.key == "ocr_anki_server") { v = getConfValue(data + "/settings.conf", "ocr_anki_server", "192.168.1.104:8765"); if (v.empty()) v = "Not set"; nameValue = v != "Not set"; }
 			else if (it.kind == Item::PAGE && it.key == "ra_account") { AsNamed named(*this, !account("ra_user").empty()); v = account("ra_user").empty() ? "Not set" : fit(account("ra_user"), true, 19, 300); nameValue = !account("ra_user").empty(); }
 			else if (it.kind == Item::PAGE && it.key == "scrape") v = scrapeShort();
 			else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = artShort();
@@ -7984,7 +7984,7 @@ namespace banana
 		{
 			std::string v = trim(pw);
 			if (v.empty()) v = "192.168.1.104:8765";
-			setConfValue(menu, "ocr_anki_server", v);
+			setConfValue(data + "/settings.conf", "ocr_anki_server", v);
 			pw.clear();
 			page = entryBack;
 			message.clear();
