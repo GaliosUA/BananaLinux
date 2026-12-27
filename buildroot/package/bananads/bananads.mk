@@ -8,7 +8,7 @@
 #
 ################################################################################
 
-BANANADS_VERSION = fc83091894d4161f725096b2ab7f4f44d3c69bb0
+BANANADS_VERSION = fd402a600a3113793144ec8ea53ad2d73fda8274
 BANANADS_SITE = https://github.com/GaliosUA/SuperDrastic.git
 BANANADS_SITE_METHOD = git
 BANANADS_SUBDIR = bananads
