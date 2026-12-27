@@ -117,6 +117,8 @@ if [ -n "$u" ] && [ "$(ra_cfg cheevos_enable)" != false ]; then
     [ "$(ra_cfg cheevos_hardcore_mode_enable)" = true ] && export BANANAFRONT_RA_HARDCORE=1
 fi
 export BANANAFRONT_DATA=/data/bananafront
+# OCR model, spotter and dictionary: the safir package installs the same files for SuperDrastic
+[ -d /usr/share/superdrastic/ocr ] && export BANANAFRONT_OCR_DIR=${BANANAFRONT_OCR_DIR:-/usr/share/superdrastic/ocr}
 # the panel without a lease: RetroArch's video_monitor_index (2 the top, 1 the bottom); the other one dark
 L=/data/banana/logs; mkdir -p $L
 [ -f $L/bananafront.log ] && mv -f $L/bananafront.log $L/bananafront.1.log

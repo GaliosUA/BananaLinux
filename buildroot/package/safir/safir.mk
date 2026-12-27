@@ -16,7 +16,7 @@ SAFIR_LICENSE_FILES = LICENSE
 # host python3 packs the dictionary (tools/dict_packer.py, stdlib only)
 SAFIR_DEPENDENCIES = host-python3
 
-# Runtime assets (SuperDrastic's menu reads them from /usr/share/superdrastic/ocr):
+# Runtime assets (SuperDrastic and BananaFront read them from /usr/share/superdrastic/ocr):
 # the VOCR model and text spotter from bee-san/vita-vn-ocr, and the Kotonohate
 # dictionary packed here from JMdict (yomidevs/jmdict-yomitan). Hashes as in
 # safir's tools/fetch_assets.py.
