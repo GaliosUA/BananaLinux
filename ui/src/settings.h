@@ -997,6 +997,7 @@ namespace banana
 		std::string gOcrHead, gOcrReading, gOcrGloss;
 		std::vector<std::string> gOcrGlossLines;
 		int gOcrScroll = 0, gOcrLastY = -1;
+		double gOcrSince = 0;				// when the OCR was asked for (a reply never coming is a failure, not Reading... forever)
 		struct OcrRect { float x = 0, y = 0, w = 0, h = 0; int idx = -1; };
 		std::vector<OcrRect> gOcrWordRects;		// as last drawn (the tap's hit test)
 		OcrRect gOcrCloseRect, gOcrSendRect, gOcrMatchPrevRect, gOcrMatchNextRect;

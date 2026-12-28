@@ -3605,7 +3605,7 @@ int main(int argc, char** argv)
 							settingsView.ocrFeed(line);
 						}
 						else if (companion.active()) companion.feed((line + "\n").data(), line.size() + 1);
-						else
+						else if (gameComp.active())
 						{
 							std::lock_guard<std::mutex> l(worker.uiLock);	// (the panel reads its snapshot while drawing)
 							gameComp.feed((line + "\n").data(), line.size() + 1);
@@ -3746,8 +3746,9 @@ int main(int argc, char** argv)
 		// BananaFront (run-bananafront) takes the same lease, pipe and tiles: it answers RetroArch's commands
 		// PPSSPP (run-psp) takes the lease too, its tiles through a virtual keyboard (pspGame)
 		pspGame = run.find("run-psp") != std::string::npos;
+		const bool bfGame = run.find("run-bananafront") != std::string::npos;	// (its stdout pipe carries the OCR page's replies, companion or not)
 		bool ra = pspGame || run.find("run-retroarch") != std::string::npos || run.find("run-ps1") != std::string::npos ||
-			run.find("run-bananafront") != std::string::npos ||
+			bfGame ||
 			(run.find("run-pico8") != std::string::npos && access("/data/roms/pico-8/pico8_64", F_OK) != 0);
 		// this game's own value (X on it: banana/ra-per-game-<name>.conf, "<system>/<ROM file name> = <value>", as
 		// run-retroarch's pg), else the system's (Settings > Other systems > Per system configurations > the system:
@@ -3835,7 +3836,7 @@ int main(int argc, char** argv)
 		bool gcOn = !pkOn && panel && settings["game_companion"] == "on" &&
 			((access("/data/banana/companions", F_OK) == 0 && gameComp.open(rom, "/data/banana/companions", sd.id)) ||
 				gameComp.open(rom, "/usr/share/banana/companions", sd.id));	// (the card's own first)
-		if (pkOn || gcOn)
+		if (pkOn || gcOn || (panel && bfGame))	// (BananaFront: the panel's OCR page reads its replies on this pipe even with no companion)
 		{
 			unlink(OUT);
 			if (mkfifo(OUT, 0600) == 0) outFd = ::open(OUT, O_RDWR | O_NONBLOCK | O_CLOEXEC);

@@ -745,6 +745,7 @@ namespace banana
 			if (raw->awards != awardsSeen) { awardsSeen = raw->awards; wake = true; }
 		}
 		if (gOcrDirty) { gOcrDirty = false; changed = true; }	// (OCR words/gloss arriving from the emulator)
+		if (gOcrOpen && gOcrState == 0 && t - gOcrSince > 20000) { gOcrState = 2; gOcrFail = "The emulator didn't answer. Is OCR built into this BananaFront?"; changed = true; }
 		if (gbaPanel.update(t)) changed = true;	// (the GBA companion's pages: the host's newest, a battle's start and end)
 		if (companion && companion->takeChanged()) changed = true;	// (the tiles' Battle tab)
 		if (gameComp && gameComp->takeChanged())
@@ -1721,6 +1722,7 @@ namespace banana
 		gOcrSentence.clear(); gOcrFail.clear(); gOcrMsg.clear();
 		gOcrWords.clear(); gOcrGlossLines.clear(); gOcrGloss.clear();
 		gOcrSel = -1; gOcrMatch = 0; gOcrMatches = 0; gOcrScroll = 0; gOcrLastY = -1;
+		gOcrSince = now;
 		ocrSelReq = -1;
 	}
 
