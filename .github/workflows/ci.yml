@@ -221,7 +221,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.image
     needs: image
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       matrix:
         board: [rgds, rgds-plus]
