@@ -3463,11 +3463,28 @@ int main(int argc, char** argv)
 				vkbd.tap(a == Settings::G_SAVE ? KEY_F2 : a == Settings::G_LOAD ? KEY_F4 : a == Settings::G_MENU ? KEY_ESC : KEY_F10);
 				return;
 			}
+			if (a == Settings::G_OCR)	// the lower panel's OCR page: the emulator runs it paused and reports back
+			{
+				settingsView.ocrBegin();
+				logf("game panel: OCRPANEL%s", via);
+				if (!pipeWrite(cmdFd, "OCRPANEL\n", 9)) logf("game panel: the command pipe is full or closed");
+				return;
+			}
+			if (a == Settings::G_OCR_CLOSE)
+			{
+				settingsView.ocrClose();
+				if (!pipeWrite(cmdFd, "OCR_CLOSE\n", 10)) logf("game panel: the command pipe is full or closed");
+				return;
+			}
 			char slotCmd[32];
 			snprintf(slotCmd, sizeof slotCmd, "LOAD_STATE_SLOT %d\n", settingsView.gameSlot());
+			char ocrSelCmd[32];
+			snprintf(ocrSelCmd, sizeof ocrSelCmd, "OCRSEL_PANEL %d\n", settingsView.ocrSelReq);
 			const char* c = a == Settings::G_LOADSLOT ? slotCmd : a == Settings::G_SAVE ? "SAVE_STATE\n" : a == Settings::G_LOAD ? "LOAD_STATE\n" :
 				a == Settings::G_MENU ? "MENU_TOGGLE\n" : a == Settings::G_FFWD ? "FAST_FORWARD\n" : a == Settings::G_QUIT ? "QUIT\n" :
-				a == Settings::G_OCR ? "OCR\n" : nullptr;
+				a == Settings::G_OCRSEL ? ocrSelCmd : a == Settings::G_OCR_PREV ? "OCR_PREV\n" : a == Settings::G_OCR_NEXT ? "OCR_NEXT\n" :
+				a == Settings::G_OCR_MATCH_PREV ? "OCR_MATCH_PREV\n" : a == Settings::G_OCR_MATCH_NEXT ? "OCR_MATCH_NEXT\n" :
+				a == Settings::G_OCR_SEND ? "OCR_SEND\n" : nullptr;
 			if (!c) return;
 			logf("game panel: %.*s%s", (int)strlen(c) - 1, c, via);
 			if (!pipeWrite(cmdFd, c, strlen(c))) logf("game panel: the command pipe is full or closed: %.*s", (int)strlen(c) - 1, c);
@@ -3477,6 +3494,7 @@ int main(int argc, char** argv)
 		const int pidFd = (int)syscall(SYS_pidfd_open, pid, 0);
 		bool linkSeen = false, pipeWarned = false;
 		const int offAt = shutdownPercent(o.data);	// (the low-battery notice's: read once a game, not every 100 ms)
+		std::string ocrBuf;	// the emulator's stdout, line by line: OCR... lines are the OCR page's, the rest the companion's
 		for (;;)
 		{
 			pid_t w = waitpid(pid, &status, WNOHANG);
@@ -3575,11 +3593,23 @@ int main(int argc, char** argv)
 				ssize_t n;
 				while ((n = read(outFd, buf, sizeof buf)) > 0)
 				{
-					if (companion.active()) companion.feed(buf, (size_t)n);
-					else
+					ocrBuf.append(buf, (size_t)n);
+					size_t nl;
+					while ((nl = ocrBuf.find('\n')) != std::string::npos)
 					{
-						std::lock_guard<std::mutex> l(worker.uiLock);	// (the panel reads its snapshot while drawing)
-						gameComp.feed(buf, (size_t)n);
+						std::string line = ocrBuf.substr(0, nl);
+						ocrBuf.erase(0, nl + 1);
+						if (line.rfind("OCR", 0) == 0 && (line.size() == 3 || line[3] == '\t'))
+						{
+							std::lock_guard<std::mutex> l(worker.uiLock);
+							settingsView.ocrFeed(line);
+						}
+						else if (companion.active()) companion.feed((line + "\n").data(), line.size() + 1);
+						else
+						{
+							std::lock_guard<std::mutex> l(worker.uiLock);	// (the panel reads its snapshot while drawing)
+							gameComp.feed((line + "\n").data(), line.size() + 1);
+						}
 					}
 				}
 			}
@@ -3593,6 +3623,11 @@ int main(int argc, char** argv)
 						{
 							std::lock_guard<std::mutex> l(worker.uiLock);
 							if (settingsView.gameButton(ev.code, nowMs())) want = true;
+							else
+							{
+								Settings::GameAction oa = settingsView.ocrPad(ev.code);
+								if (oa != Settings::G_NONE) { command(oa, ""); want = true; }
+							}
 							return;
 						}
 						if (ev.type == InputEvent::RELEASE) return;

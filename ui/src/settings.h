@@ -120,7 +120,7 @@ namespace banana
 		// The game panel (settings.cpp, end): while a RetroArch game runs on one panel through a DRM lease, the other
 		// shows the game's RetroAchievements (progress and the latest unlocks with their badges) and touch tiles for
 		// RetroArch (save, load, its menu, fast forward, quit), in the in-game menu's look.
-		enum GameAction { G_NONE, G_SAVE, G_LOAD, G_MENU, G_FFWD, G_QUIT, G_LOADSLOT, G_OCR };
+		enum GameAction { G_NONE, G_SAVE, G_LOAD, G_MENU, G_FFWD, G_QUIT, G_LOADSLOT, G_OCR, G_OCR_PREV, G_OCR_NEXT, G_OCR_MATCH_PREV, G_OCR_MATCH_NEXT, G_OCR_SEND, G_OCR_CLOSE, G_OCRSEL };
 		void gameOpen(const std::string& title, const std::string& system, int screen, bool touch);
 		// the panel's on-screen keyboard (a computer's game: C64, ZX Spectrum): the virtual keyboard the emulator
 		// reads as a USB one (vkbd.h), made before the game starts. null: no Keys tile on the panel
@@ -154,6 +154,16 @@ namespace banana
 		// Advance: Back's, by default) switches between the menu and the companion. True: the panel changed
 		bool gameButton(int code, double nowMs);
 		void gameTouchMove(float x, float y);				// a press moving (the GBA companion's pages scroll by drag)
+		// the OCR page (BananaFront games: the emulator runs the OCR and reports on its stdout pipe --
+		// OCRBEGIN/OCRWORD/OCRSEL/OCRFAIL/OCRMSG lines; the panel shows the words and the gloss, a tap or
+		// the pad chooses, Y sends the word to Anki through the emulator): like a companion page, it takes
+		// the panel over and releases it back to the tiles
+		void ocrBegin();						// the OCR tile tapped: the page up, Reading...
+		void ocrClose() { gOcrOpen = false; }			// (the command to the emulator is main's job)
+		void ocrFeed(const std::string& line);			// one OCR... line from the emulator
+		GameAction ocrPad(int code);				// a pad press while the page is up (G_NONE: the game's)
+		bool ocrIsOpen() const { return gOcrOpen; }
+		int ocrSelReq = -1;						// G_OCRSEL's word (main's command reads it)
 		// the GBA Pokémon companion's pages (gba/panel.h) for the game the host runs one for: host, null none (after
 		// gameOpen, with companion set); gbaRelease before the host goes
 		void gbaAttach(gba::Host* host);
@@ -978,6 +988,20 @@ namespace banana
 		static constexpr float GACH_Y = 80, GACH_PITCH = 72, GACH_H = 66;
 		static constexpr int GACH_ROWS = 4;
 		float gAchBtnX = 0, gAchBtnW = 0;	// the List button on the achievements box, as last drawn (0: none)
+		// the OCR page's state (ocrBegin/ocrFeed in settings_gamepanel.cpp)
+		bool gOcrOpen = false, gOcrDirty = false;
+		int gOcrState = 0;				// 0 reading, 1 ready, 2 failed
+		std::string gOcrSentence, gOcrFail, gOcrMsg;
+		std::vector<std::string> gOcrWords;
+		int gOcrSel = -1, gOcrMatch = 0, gOcrMatches = 0;
+		std::string gOcrHead, gOcrReading, gOcrGloss;
+		std::vector<std::string> gOcrGlossLines;
+		int gOcrScroll = 0, gOcrLastY = -1;
+		struct OcrRect { float x = 0, y = 0, w = 0, h = 0; int idx = -1; };
+		std::vector<OcrRect> gOcrWordRects;		// as last drawn (the tap's hit test)
+		OcrRect gOcrCloseRect, gOcrSendRect, gOcrMatchPrevRect, gOcrMatchNextRect;
+		void ocrFrame(const SPal& p);
+		void ocrWrapGloss();
 		gba::Panel gbaPanel;		// the GBA Pokémon companion's pages
 		// the companion's switch (either companion): the icon on the menu's header, the button that switches
 		std::vector<int> gCompKeys;	// (the buttons whose job is Companion: evdev codes, read at gameOpen)

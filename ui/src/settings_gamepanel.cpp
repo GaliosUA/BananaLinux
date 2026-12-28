@@ -368,6 +368,7 @@ namespace banana
 		if (light && getConfValue(data + "/settings.conf", "retroarch_panel_theme", "theme") == "dark") { setVariant("dark"); gPanelDark = true; }
 		gFlash = gDown = -1; gSeen = -1; awardsSeen = 0; wake = false;
 		gKeysOpen = false; gKeyPage = 0; gKeyShift = 0; gKeyTyped.clear();
+		gOcrOpen = false; gOcrState = 0; gOcrWords.clear(); gOcrGlossLines.clear(); gOcrSel = -1; gOcrMsg.clear(); gOcrFail.clear(); ocrSelReq = -1;
 		gcView = gcLast = gcomp::P_STATUS; gcScreen = 0; gcScreens = 1; gcList = gcRow = -1; gcBattle = false; gcHits.clear();
 		if (gameComp) gameComp->want(gcView);
 		// the buttons that switch between the menu and the companion: a job of Companion (Settings > Other systems >
@@ -610,6 +611,7 @@ namespace banana
 		if (raw) { auto w = raw; std::thread([w] { RaWatch::save(w); }).detach(); }
 		raw.reset();
 		gAchOpen = false; gAchCache = ach::List(); gRomPath.clear(); gSysId.clear();
+		gOcrOpen = false; gOcrWords.clear(); gOcrGlossLines.clear(); gOcrSel = -1;
 		gPsp = false;
 		gStates = false; gSlotSel = gSlotPick = -1;
 		for (auto& f : gStateFiles) f = StateFile();
@@ -637,6 +639,7 @@ namespace banana
 
 	std::string Settings::gamePanelView() const
 	{
+		if (gOcrOpen) return "ocr";
 		if (gAchOpen) return "achievements";
 		if (gbaPanel.active() || !gameComp || !gameComp->active()) return gbaPanel.view();
 		return gcView == GC_GAME ? "game" : std::string("gc:") + gcomp::pageIdName(gcView);
@@ -703,7 +706,21 @@ namespace banana
 		if (gIconTex) be->draw(gIconTex, std::round(X(638)) - gIconTex->w, std::round(X(2)), (float)gIconTex->w, (float)gIconTex->h, Color(1, 1, 1, 1));
 	}
 
-	void Settings::gameTouchMove(float x, float y) { gbaPanel.touchMove((int)x, (int)y, now); }
+	void Settings::gameTouchMove(float x, float y)
+	{
+		if (gOcrOpen)
+		{
+			float lx = x / s, ly = y / s;
+			if (gOcrLastY >= 0 && gOcrScroll > 0)
+			{
+				gOcrScroll = std::max(0, gOcrScroll - (int)std::lround((ly - gOcrLastY) / 24));
+				gOcrDirty = true;
+			}
+			gOcrLastY = (int)std::lround(ly);
+			return;
+		}
+		gbaPanel.touchMove((int)x, (int)y, now);
+	}
 
 	bool Settings::gameUpdate(double t)
 	{
@@ -727,6 +744,7 @@ namespace banana
 			if (raw->gen != gSeen) changed = true;
 			if (raw->awards != awardsSeen) { awardsSeen = raw->awards; wake = true; }
 		}
+		if (gOcrDirty) { gOcrDirty = false; changed = true; }	// (OCR words/gloss arriving from the emulator)
 		if (gbaPanel.update(t)) changed = true;	// (the GBA companion's pages: the host's newest, a battle's start and end)
 		if (companion && companion->takeChanged()) changed = true;	// (the tiles' Battle tab)
 		if (gameComp && gameComp->takeChanged())
@@ -800,6 +818,20 @@ namespace banana
 		{
 			// the GBA companion's pages: theirs, all of the panel; their Back to game shows the tiles
 			gbaPanel.touch(down, (int)x, (int)y, now);
+			return G_NONE;
+		}
+		// the OCR page: theirs, all of the panel, until its Close (or B/F) releases it back to the tiles
+		if (gOcrOpen)
+		{
+			auto hitR = [&](const OcrRect& r) { return lx >= r.x && lx < r.x + r.w && ly >= r.y && ly < r.y + r.h; };
+			if (down) { gOcrLastY = (int)std::lround(ly); gDown = -2; return G_NONE; }
+			gOcrLastY = -1; gDown = -1;
+			if (hitR(gOcrCloseRect)) return G_OCR_CLOSE;
+			if (hitR(gOcrSendRect)) return G_OCR_SEND;
+			if (gOcrMatches > 1 && hitR(gOcrMatchPrevRect)) return G_OCR_MATCH_PREV;
+			if (gOcrMatches > 1 && hitR(gOcrMatchNextRect)) return G_OCR_MATCH_NEXT;
+			for (const auto& r : gOcrWordRects)
+				if (hitR(r) && r.idx != gOcrSel) { ocrSelReq = r.idx; return G_OCRSEL; }
 			return G_NONE;
 		}
 		bool gamePage = !(gameComp && gameComp->active() && gcView != GC_GAME);
@@ -985,6 +1017,7 @@ namespace banana
 		box("screen", false, 0, 0, 640, 480);
 		if (gKeysOpen) { gameKeysFrame(p); be->endScreen(); return; }	// (the panel is the keyboard while it is open)
 		if (gAchOpen) { gameAchFrame(p); be->endScreen(); return; }	// (and the achievements list while it is)
+		if (gOcrOpen) { ocrFrame(p); be->endScreen(); return; }	// (and the OCR page while it is)
 		bool pk = companion && companion->active();
 		if (gbaPanel.pagesShown())
 		{
@@ -1677,4 +1710,168 @@ namespace banana
 			cx += cell;
 		}
 	}
+
+	// ---- the OCR page: BananaFront runs the OCR (paused) and reports on its stdout pipe; this panel shows the
+	// words and the selected match's gloss, a tap or the pad chooses, Y (or the Send button) sends the card.
+	// B/F or Close releases it back to the tiles (main sends OCR_CLOSE, the emulator unpauses).
+
+	void Settings::ocrBegin()
+	{
+		gOcrOpen = true; gOcrState = 0; gOcrDirty = true;
+		gOcrSentence.clear(); gOcrFail.clear(); gOcrMsg.clear();
+		gOcrWords.clear(); gOcrGlossLines.clear(); gOcrGloss.clear();
+		gOcrSel = -1; gOcrMatch = 0; gOcrMatches = 0; gOcrScroll = 0; gOcrLastY = -1;
+		ocrSelReq = -1;
+	}
+
+	void Settings::ocrWrapGloss()
+	{
+		gOcrGlossLines.clear();
+		SPal p = pal(light);
+		std::string line;
+		auto flush = [&]()
+		{
+			if (!line.empty()) { gOcrGlossLines.push_back(line); line.clear(); }
+		};
+		for (const char* s = gOcrGloss.c_str(); *s;)
+		{
+			while (*s == ' ' || *s == '\n') s++;
+			if (!*s) break;
+			const char* e = s;
+			while (*e && *e != ' ' && *e != '\n') e++;
+			std::string w(s, e);
+			std::string trial = line.empty() ? w : line + " " + w;
+			if (!line.empty() && text(trial, false, 19, 0, 0, p.ink, false, 0, true) > 604)
+				flush();
+			line = line.empty() ? w : line + " " + w;
+			s = e;
+		}
+		flush();
+	}
+
+	void Settings::ocrFeed(const std::string& line)
+	{
+		std::vector<std::string> t;
+		for (size_t a = 0;;)
+		{
+			size_t b = line.find('\t', a);
+			t.push_back(line.substr(a, b == std::string::npos ? std::string::npos : b - a));
+			if (b == std::string::npos) break;
+			a = b + 1;
+		}
+		if (t.empty()) return;
+		if (t[0] == "OCRBEGIN")
+		{
+			gOcrState = 1;
+			gOcrSentence = t.size() > 1 ? t[1] : "";
+			gOcrWords.clear();
+		}
+		else if (t[0] == "OCRWORD" && t.size() > 2) gOcrWords.push_back(t[2]);
+		else if (t[0] == "OCRSEL" && t.size() > 5)
+		{
+			gOcrSel = atoi(t[1].c_str());
+			gOcrMatch = atoi(t[2].c_str());
+			gOcrMatches = atoi(t[3].c_str());
+			gOcrHead = t[4];
+			gOcrReading = t[5];
+			gOcrGloss = t.size() > 6 ? t[6] : "";
+			for (size_t i = 7; i < t.size(); i++) gOcrGloss += " " + t[i];
+			gOcrScroll = 0;
+			ocrWrapGloss();
+		}
+		else if (t[0] == "OCRFAIL")
+		{
+			gOcrState = 2;
+			gOcrFail = t.size() > 1 ? t[1] : "OCR failed";
+		}
+		else if (t[0] == "OCRMSG" && t.size() > 1) gOcrMsg = t[1];
+		else return;
+		gOcrDirty = true;
+	}
+
+	Settings::GameAction Settings::ocrPad(int code)
+	{
+		if (!gOcrOpen) return G_NONE;
+		switch (code)
+		{
+		case BTN_DPAD_LEFT: case BTN_DPAD_UP: return G_OCR_PREV;
+		case BTN_DPAD_RIGHT: case BTN_DPAD_DOWN: return G_OCR_NEXT;
+		case BTN_TL: return G_OCR_MATCH_PREV;
+		case BTN_TR: return G_OCR_MATCH_NEXT;
+		case BTN_WEST: case BTN_EAST: return G_OCR_SEND;
+		case BTN_SOUTH: case BTN_MODE: return G_OCR_CLOSE;
+		default: return G_NONE;
+		}
+	}
+
+	void Settings::ocrFrame(const SPal& p)
+	{
+		gOcrWordRects.clear();
+		gOcrCloseRect = OcrRect{ 544, 10, 80, 36, -1 };
+		gOcrSendRect = OcrRect{ 428, 432, 194, 36, -1 };
+		gOcrMatchPrevRect = OcrRect{ 512, 252, 36, 30, -1 };
+		gOcrMatchNextRect = OcrRect{ 584, 252, 36, 30, -1 };
+		text("OCR lookup", true, 24, 18, 14, p.ink);
+		box("slot", false, gOcrCloseRect.x, gOcrCloseRect.y, gOcrCloseRect.w, gOcrCloseRect.h);
+		{
+			float tw = text("Close", true, 17, 0, 0, p.ink, false, 0, true);
+			text("Close", true, 17, gOcrCloseRect.x + (gOcrCloseRect.w - tw) / 2, gOcrCloseRect.y + 8, p.ink);
+		}
+		if (gOcrState == 1 && !gOcrSentence.empty())
+		{
+			box("slot", false, 18, 56, 604, 36);
+			text(fit(gOcrSentence, true, 17, 584), true, 17, 28, 65, p.ink);
+		}
+		if (gOcrState == 0)
+		{
+			text("Reading screen...", true, 20, 18, 110, p.ink);
+		}
+		else if (gOcrState == 2)
+		{
+			wrapped(gOcrFail, 17, 18, 110, 604, 6, p.muted);
+		}
+		else
+		{
+			float x = 18, y = 104;
+			for (int i = 0; i < (int)gOcrWords.size() && y < 240; i++)
+			{
+				float tw = text(gOcrWords[i], false, 18, 0, 0, p.ink, false, 0, true);
+				float cw = tw + 24;
+				if (x + cw > 622 && x > 18) { x = 18; y += 38; }
+				if (y >= 240) break;
+				bool on = i == gOcrSel;
+				box(on ? "pick" : "slot", on, x, y, cw, 30);
+				text(gOcrWords[i], false, 18, x + 12, y + 5, on ? p.onPick : p.ink);
+				gOcrWordRects.push_back(OcrRect{ x, y, cw, 30, i });
+				x += cw + 8;
+			}
+			// the gloss: the selected word, its reading, the match cycle, the definition (scroll by drag)
+			std::string title = gOcrHead;
+			if (!gOcrReading.empty() && gOcrReading != gOcrHead) title += "  [" + gOcrReading + "]";
+			if (!title.empty()) text(fit(title, true, 22, 470), true, 22, 18, 254, p.ink);
+			if (gOcrMatches > 1)
+			{
+				char ind[24]; snprintf(ind, sizeof ind, "%d/%d", gOcrMatch, gOcrMatches);
+				box("slot", false, gOcrMatchPrevRect.x, gOcrMatchPrevRect.y, gOcrMatchPrevRect.w, gOcrMatchPrevRect.h);
+				box("slot", false, gOcrMatchNextRect.x, gOcrMatchNextRect.y, gOcrMatchNextRect.w, gOcrMatchNextRect.h);
+				text("<", true, 18, gOcrMatchPrevRect.x + 11, gOcrMatchPrevRect.y + 5, p.ink);
+				text(">", true, 18, gOcrMatchNextRect.x + 11, gOcrMatchNextRect.y + 5, p.ink);
+				float tw = text(ind, false, 16, 0, 0, p.muted, false, 0, true);
+				text(ind, false, 16, 552 - tw / 2, 259, p.muted);
+			}
+			if (gOcrHead.empty()) text("No dictionary match.", false, 19, 18, 292, p.muted);
+			float gy = 292;
+			for (int i = gOcrScroll; i < (int)gOcrGlossLines.size() && gy < 412; i++, gy += 24)
+				text(gOcrGlossLines[i], false, 19, 18, gy, p.ink);
+		}
+		if (!gOcrMsg.empty()) text(fit(gOcrMsg, false, 16, 400), false, 16, 18, 440, p.accent);
+		else text("Tap a word - L/R match - B back", false, 15, 18, 442, p.muted);
+		box("pick", true, gOcrSendRect.x, gOcrSendRect.y, gOcrSendRect.w, gOcrSendRect.h);
+		{
+			const char* label = "Y  Send to Anki";
+			float tw = text(label, true, 17, 0, 0, p.onPick, false, 0, true);
+			text(label, true, 17, gOcrSendRect.x + (gOcrSendRect.w - tw) / 2, gOcrSendRect.y + 8, p.onPick);
+		}
+	}
+
 }
