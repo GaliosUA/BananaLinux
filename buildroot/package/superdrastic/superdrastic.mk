@@ -6,7 +6,7 @@
 
 # Built from source (its build.sh, with Buildroot's GCC instead of clang). It links libdrm only; EGL/GLES (shaders),
 # ALSA, libcurl and zlib are loaded at run time when present.
-SUPERDRASTIC_VERSION = 561068e343378ef0f363dadf477dd298baf63a1a
+SUPERDRASTIC_VERSION = 001213aed499c69f250aa915b58619aeebb7e1de
 SUPERDRASTIC_SITE = https://github.com/GaliosUA/SuperDrastic.git
 SUPERDRASTIC_SITE_METHOD = git
 SUPERDRASTIC_LICENSE = MIT
@@ -32,11 +32,12 @@ define SUPERDRASTIC_BUILD_CMDS
 			$(SUPERDRASTIC_RC)/src/rhash/*.c \
 			src/rast/rast.c src/rast/b0.c src/rast/fused.c src/rast/fused_neon.c src/rast/fused_asm.c src/rast/defer.c \
 			src/rast/hr.c src/rast/comp.c src/rast/rast_kern.S src/rast/spec/*.c \
-			src/ocr_lookup.c \
+			src/ocr_lookup.c src/anki_net.c \
 			$(SAFIR_DIR)/core/safir_ledger.c $(SAFIR_DIR)/core/ocr/safir_ocr_vocr.c \
 			$(SAFIR_DIR)/core/dict/safir_deinflect.c $(SAFIR_DIR)/core/dict/safir_dict.c $(SAFIR_DIR)/core/dict/safir_inflate.c \
 			$(SAFIR_DIR)/core/layout/safir_text.c $(SAFIR_DIR)/core/crop/safir_crop.c \
 			$(SAFIR_DIR)/core/crop/safir_jpeg_crop.c $(SAFIR_DIR)/core/crop/safir_prescan.c \
+			$(SAFIR_DIR)/core/anki/safir_anki.c \
 			$(SAFIR_DIR)/libs/vocr/vocr.c $(SAFIR_DIR)/libs/vocr/vocr_lines.c \
 			$(SAFIR_DIR)/libs/vocr/vocr_textspot6.c $(SAFIR_DIR)/libs/vocr/vocr_lines_rows.c \
 			$(SAFIR_DIR)/libs/picojpeg/picojpeg.c" && \

@@ -1072,7 +1072,7 @@ namespace banana
 			const char* JO = "Japanese OCR";
 			add(JO, "gear", "Server address", "AnkiConnect server (host:port) for sending OCR cards.", "", "ocr_anki_server", {}, {}, Item::PAGE);
 			add(JO, "gear", "Dictionary", "Dictionary used for OCR word lookup.", menu, "ocr_dictionary",
-				{ "JMdict", "Kotonohate (EN)", "Kotonohate (JP)" }, { "jmdict", "kotonohate_en", "kotonohate_jp" });
+				{ "Kotonohate (EN)", "Kotonohate (JP)", "JMdict" }, { "kotonohate_en", "kotonohate_jp", "jmdict" });
 		}
 		add(S, "gear", "Parental controls", "Only the games you allow, and Settings locked by a PIN.", "", "sys_parental", {}, {}, Item::PAGE);
 		// the Parental controls page (System > Parental controls; settings_parental.cpp)
