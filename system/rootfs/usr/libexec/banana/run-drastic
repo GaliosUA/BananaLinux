@@ -5,6 +5,11 @@
 #   run-drastic <rom>
 D=/data/drastic
 SD=/usr/lib/superdrastic
+setting() {
+    v=$(sed -n "/^ *$1 *= */{s///;h};\${x;p}" /data/banana/settings.conf 2>/dev/null)
+    [ -n "$v" ] || v=$(sed -n "/^ *$1 *= */{s///;h};\${x;p}" /etc/banana/settings.conf 2>/dev/null)
+    printf '%s' "$v"
+}
 if [ ! -x $D/drastic ]; then
     [ -d /usr/share/drastic ] || { echo "DraStic isn't installed" >&2; exit 1; }
     # each file and folder that isn't there yet (BusyBox's cp -rn <dir>/. copies nothing at all, even into an empty
@@ -67,6 +72,9 @@ export DSFLIP_DATA=/data/superdrastic DSFLIP_LOGDIR=/data/banana/logs/superdrast
 # ROCKNIXDS's defaults: the Gengis Engine renderer (DraStic's picture with ~12% less CPU work a frame) and
 # SuperDrastic's own CPU governor (the lowest clock with no dropped frames, remembered per game)
 export DSFLIP_CPUGOV=${DSFLIP_CPUGOV:-1}
+# Japanese OCR / AnkiConnect (Settings > System > Japanese OCR)
+_ocr_srv=$(setting ocr_anki_server); [ -n "$_ocr_srv" ] && export DSFLIP_ANKI_SERVER=${DSFLIP_ANKI_SERVER:-$_ocr_srv}
+_ocr_dict=$(setting ocr_dictionary); [ -n "$_ocr_dict" ] && export DSFLIP_OCR_DICT=${DSFLIP_OCR_DICT:-$_ocr_dict}
 # the RetroAchievements account from the setup (banana/accounts.conf), for SuperDrastic's achievements
 A=/data/banana/accounts.conf
 if [ -f $A ]; then
