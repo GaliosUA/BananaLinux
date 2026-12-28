@@ -14,6 +14,15 @@ export BANANADS_SAVES=/data/saves/nds BANANADS_STATES=/data/states/nds BANANADS_
 # ...and as BananaDS's settings: the panels (frontend=kms: both screens straight onto them, its own CPU governor
 # under banana-perf's "performance"), the saves and states, the log (the last session's kept as .1)
 export BANANADS_FRONTEND=kms BANANADS_SAVE_DIR=/data/saves/nds BANANADS_STATE_DIR=/data/states/nds
+setting() {
+    v=$(sed -n "/^ *$1 *= */{s///;h};\${x;p}" /data/banana/settings.conf 2>/dev/null)
+    [ -n "$v" ] || v=$(sed -n "/^ *$1 *= */{s///;h};\${x;p}" /etc/banana/settings.conf 2>/dev/null)
+    printf '%s' "$v"
+}
+# Japanese OCR / AnkiConnect (Settings > System > Japanese OCR)
+[ -d /usr/share/superdrastic/ocr ] && export BANANADS_OCR_DIR=${BANANADS_OCR_DIR:-/usr/share/superdrastic/ocr}
+_ocr_srv=$(setting ocr_anki_server); [ -n "$_ocr_srv" ] && export BANANADS_ANKI_SERVER=${BANANADS_ANKI_SERVER:-$_ocr_srv}
+_ocr_dict=$(setting ocr_dictionary); [ -n "$_ocr_dict" ] && export BANANADS_OCR_DICT=${BANANADS_OCR_DICT:-$_ocr_dict}
 [ -f $L/bananads.log ] && mv -f $L/bananads.log $L/bananads.1.log
 export BANANADS_LOG_FILE=$L/bananads.log
 # Settings > Nintendo DS > Buttons (nds-buttons): L2, R2, L3 and R3's jobs, the same as SuperDrastic's (over any

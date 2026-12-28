@@ -8,7 +8,9 @@
 #
 ################################################################################
 
-BANANADS_VERSION = fc83091894d4161f725096b2ab7f4f44d3c69bb0
+# our fork's OCR branch (GaliosUA/SuperDrastic feature/ocr-lookup-bananads, on the pinned fc83091):
+# the OCR lookup screen (Safir VOCR + dictionaries, AnkiConnect send) in BananaDS's menu
+BANANADS_VERSION = d0b4217dcb8dabd2b3354e7d2f529c5dd7217486
 BANANADS_SITE = https://github.com/GaliosUA/SuperDrastic.git
 BANANADS_SITE_METHOD = git
 BANANADS_SUBDIR = bananads
@@ -17,7 +19,7 @@ BANANADS_LICENSE_FILES = bananads/LICENSE
 # a build folder of its own (bananads/buildroot-build): melonDS's teakra refuses to configure in its source folder
 BANANADS_SUPPORTS_IN_SOURCE_BUILD = NO
 # libdrm (the panels), ALSA (sound and the microphone), zlib (melonDS)
-BANANADS_DEPENDENCIES = libdrm alsa-lib zlib host-pkgconf
+BANANADS_DEPENDENCIES = libdrm alsa-lib zlib host-pkgconf safir
 
 BANANADS_MELONDS_VERSION = 906e9ebb27da8c6a715cd7abab4abfe8a8d29427
 BANANADS_EXTRA_DOWNLOADS = https://api.github.com/repos/melonDS-emu/melonDS/tarball/$(BANANADS_MELONDS_VERSION)
@@ -50,7 +52,9 @@ BANANADS_CONF_OPTS = \
 	-DBANANADS_KMS=ON \
 	-DBANANADS_LAN=OFF \
 	-DBANANADS_CPU=cortex-a55 \
-	-DBANANADS_LTO=ON
+	-DBANANADS_LTO=ON \
+	-DBANANADS_OCR=ON \
+	-DBANANADS_SAFIR_DIR=$(SAFIR_DIR)
 
 # link-time optimization needs an archiver that indexes LTO objects: the external toolchain's own gcc-ar and
 # gcc-ranlib (host/bin's names for them go through the compiler wrapper)
