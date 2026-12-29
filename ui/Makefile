@@ -65,6 +65,20 @@ $(RC_DIR)/%.o: $(RC)/src/%.c $(wildcard $(RC)/include/*.h $(RC)/src/*.h $(RC)/sr
 banana-ui: $(UI_OBJ) $(RC_OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(UI_OBJ) $(RC_OBJ) $(UI_LIBS) $(LDLIBS)
 
+# banana-ocr: the OCR helper for RetroArch games (banana-ui's panel OCR page spawns it on a RetroArch
+# screenshot; BananaFront games use BananaFront's own OCR). Built only with SAFIR_DIR (Buildroot's safir
+# package); without it there is no helper and the panel page says so.
+SAFIR_DIR ?=
+ifneq ($(SAFIR_DIR),)
+OCR_SRCS = src/ocr/banana-ocr.c src/ocr/ocr_lookup.c src/ocr/anki_net.c $(SAFIR_DIR)/core/safir_ledger.c $(SAFIR_DIR)/core/ocr/safir_ocr_vocr.c \
+	$(SAFIR_DIR)/core/dict/safir_deinflect.c $(SAFIR_DIR)/core/dict/safir_dict.c $(SAFIR_DIR)/core/dict/safir_inflate.c $(SAFIR_DIR)/core/layout/safir_text.c $(SAFIR_DIR)/core/crop/safir_crop.c $(SAFIR_DIR)/core/crop/safir_jpeg_crop.c $(SAFIR_DIR)/core/crop/safir_prescan.c \
+	$(SAFIR_DIR)/core/anki/safir_anki.c \
+	$(SAFIR_DIR)/libs/vocr/vocr.c $(SAFIR_DIR)/libs/vocr/vocr_lines.c $(SAFIR_DIR)/libs/vocr/vocr_textspot6.c $(SAFIR_DIR)/libs/vocr/vocr_lines_rows.c \
+	$(SAFIR_DIR)/libs/picojpeg/picojpeg.c
+banana-ocr: $(OCR_SRCS)
+	$(CC) $(CFLAGS) -O2 -DDSFLIP_OCR=1 -DNDEBUG -Isrc/ocr -Isrc/ocr/safir_override -Ithird_party -I$(SAFIR_DIR)/include -I$(SAFIR_DIR)/libs/vocr -I$(SAFIR_DIR)/libs/picojpeg -I$(SAFIR_DIR)/core/ocr $(shell $(PKG_CONFIG) --cflags libpng) -o $@ $(OCR_SRCS) $(shell $(PKG_CONFIG) --libs libpng) -lm -lpthread
+endif
+
 # box art, title screens, genres and years from libretro's free collections, TwilightBoxart and IGDB (Settings and the
 # first-time setup)
 banana-scrape: $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/json.o
@@ -239,6 +253,7 @@ install:
 	install -D -m 755 banana-sync $(DESTDIR)/usr/bin/banana-sync
 	install -D -m 755 banana-bshare $(DESTDIR)/usr/bin/banana-bshare
 	install -D -m 755 banana-fetch $(DESTDIR)/usr/bin/banana-fetch
+	[ ! -x banana-ocr ] || install -D -m 755 banana-ocr $(DESTDIR)/usr/bin/banana-ocr
 	# (Bshare's tile on the shelf: its one entry, systems.conf's [bshare])
 	mkdir -p $(DESTDIR)/usr/share/banana/apps/bshare
 	touch $(DESTDIR)/usr/share/banana/apps/bshare/Bshare.app

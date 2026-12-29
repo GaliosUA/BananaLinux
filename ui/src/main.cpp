@@ -3422,7 +3422,7 @@ int main(int argc, char** argv)
 	// a PSP game's panel (PPSSPP, run-psp): the tiles press keys on that keyboard, which run-psp binds to PPSSPP's
 	// hotkeys (controls.ini: Save State F2, Load State F4, Pause Escape, Fast-forward F9 while held, Exit App F10)
 	bool pspGame = false, pspFast = false;
-	auto gamePanel = [&](pid_t pid, int& status, int gameScreen, int cmdFd, int outFd, const std::string& title, const std::string& sysName)
+	auto gamePanel = [&](pid_t pid, int& status, int gameScreen, int cmdFd, int outFd, const std::string& title, const std::string& sysName, bool bfLikely)
 	{
 		const int panelScreen = 1 - gameScreen;
 		// the GBA Pokémon companion's pages (gba/panel.h, their data gba/host.h): every game the companion opens
@@ -3450,6 +3450,28 @@ int main(int argc, char** argv)
 		be.invalidate();
 		bool want = true;
 		pspFast = false;
+		// RetroArch-proper OCR: RetroArch has no OCR hook, so banana-ui pauses it, takes its SCREENSHOT and
+		// spawns banana-ocr on the PNG; the helper speaks the panel protocol on its own pipes (below)
+		int ocrHelpIn = -1, ocrHelpOut = -1;
+		pid_t ocrPid = -1;
+		bool ocrRaTried = false, ocrRaPaused = false, ocrShotPending = false;
+		long long ocrShotAt = 0, ocrShotSize = -1;
+		std::string ocrHelpBuf;
+		auto ocrKillHelper = [&]()
+		{
+			if (ocrHelpIn >= 0) { pipeWrite(ocrHelpIn, "OCR_CLOSE\n", 10); ::close(ocrHelpIn); ocrHelpIn = -1; }
+			if (ocrHelpOut >= 0) { ::close(ocrHelpOut); ocrHelpOut = -1; }
+			if (ocrPid > 0) { kill(ocrPid, SIGTERM); int st = 0; waitpid(ocrPid, &st, WNOHANG); ocrPid = -1; }
+		};
+		auto ocrStartRa = [&]()
+		{
+			settingsView.ocrBegin();
+			if (!pipeWrite(cmdFd, "PAUSE_TOGGLE\n", 13)) logf("game panel: the command pipe is full or closed");
+			ocrRaPaused = true;
+			if (!pipeWrite(cmdFd, "SCREENSHOT\n", 11)) logf("game panel: the command pipe is full or closed");
+			ocrShotAt = (long long)nowMs(); ocrShotPending = true; ocrShotSize = -1;
+			logf("game panel: OCR via screenshot (RetroArch)");
+		};
 		// a tile's command: RetroArch's (its stdin), or PPSSPP's hotkey on the panel's keyboard
 		auto command = [&](Settings::GameAction a, const char* via)
 		{
@@ -3463,17 +3485,26 @@ int main(int argc, char** argv)
 				vkbd.tap(a == Settings::G_SAVE ? KEY_F2 : a == Settings::G_LOAD ? KEY_F4 : a == Settings::G_MENU ? KEY_ESC : KEY_F10);
 				return;
 			}
-			if (a == Settings::G_OCR)	// the lower panel's OCR page: the emulator runs it paused and reports back
+			if (a == Settings::G_OCR)	// the lower panel's OCR page: BananaFront runs it paused and reports back;
+							// RetroArch gets a screenshot read by banana-ocr (below)
 			{
-				settingsView.ocrBegin();
-				logf("game panel: OCRPANEL%s", via);
-				if (!pipeWrite(cmdFd, "OCRPANEL\n", 9)) logf("game panel: the command pipe is full or closed");
+				ocrRaTried = false;
+				if (bfLikely)
+				{
+					settingsView.ocrBegin();
+					logf("game panel: OCRPANEL%s", via);
+					if (!pipeWrite(cmdFd, "OCRPANEL\n", 9)) logf("game panel: the command pipe is full or closed");
+				}
+				else { ocrRaTried = true; ocrStartRa(); }
 				return;
 			}
 			if (a == Settings::G_OCR_CLOSE)
 			{
 				settingsView.ocrClose();
-				if (!pipeWrite(cmdFd, "OCR_CLOSE\n", 10)) logf("game panel: the command pipe is full or closed");
+				ocrShotPending = false;
+				if (ocrHelpIn >= 0) { ocrKillHelper(); if (ocrRaPaused) { pipeWrite(cmdFd, "PAUSE_TOGGLE\n", 13); ocrRaPaused = false; } }
+				else if (ocrRaPaused) { if (!pipeWrite(cmdFd, "PAUSE_TOGGLE\n", 13)) logf("game panel: the command pipe is full or closed"); ocrRaPaused = false; }
+				else if (!pipeWrite(cmdFd, "OCR_CLOSE\n", 10)) logf("game panel: the command pipe is full or closed");
 				return;
 			}
 			char slotCmd[32];
@@ -3487,7 +3518,9 @@ int main(int argc, char** argv)
 				a == Settings::G_OCR_SEND ? "OCR_SEND\n" : nullptr;
 			if (!c) return;
 			logf("game panel: %.*s%s", (int)strlen(c) - 1, c, via);
-			if (!pipeWrite(cmdFd, c, strlen(c))) logf("game panel: the command pipe is full or closed: %.*s", (int)strlen(c) - 1, c);
+			const bool toHelper = ocrHelpIn >= 0 && (a == Settings::G_OCRSEL || a == Settings::G_OCR_PREV || a == Settings::G_OCR_NEXT ||
+				a == Settings::G_OCR_MATCH_PREV || a == Settings::G_OCR_MATCH_NEXT || a == Settings::G_OCR_SEND);
+			if (!pipeWrite(toHelper ? ocrHelpIn : cmdFd, c, strlen(c))) logf("game panel: the command pipe is full or closed: %.*s", (int)strlen(c) - 1, c);
 		};
 		// the game's end wakes the loop at once (a pidfd is readable then): the 100 ms poll alone kept the menu up to that
 		// much longer before it saw it
@@ -3576,12 +3609,93 @@ int main(int argc, char** argv)
 				want = true;
 				logf("panel tap %s %.0f %.0f", w.c_str(), tx, ty);
 			}
+			{
+				// RetroArch OCR: the screenshot asked for above lands in /data/screenshots; once it stops
+				// growing, banana-ocr reads it (its replies come on ocrHelpOut, handled below)
+				if (ocrShotPending)
+				{
+					std::string shot;
+					long long shotSize = -1, shotMtime = 0;
+					if (DIR* d = opendir("/data/screenshots"))
+					{
+						while (struct dirent* e = readdir(d))
+						{
+							std::string name = e->d_name;
+							if (name.size() < 4 || name.substr(name.size() - 4) != ".png") continue;
+							struct stat st;
+							std::string path = "/data/screenshots/" + name;
+							if (stat(path.c_str(), &st) != 0) continue;
+							if ((long long)st.st_mtime * 1000 >= ocrShotAt - 2000 && (long long)st.st_mtime > shotMtime)
+							{ shotMtime = st.st_mtime; shot = path; shotSize = st.st_size; }
+						}
+						closedir(d);
+					}
+					if (shot.empty())
+					{
+						if (nowMs() - ocrShotAt > 8000)
+						{
+							ocrShotPending = false;
+							std::lock_guard<std::mutex> l(worker.uiLock);
+							settingsView.ocrFeed("OCRFAIL\tNo screenshot from the emulator");
+							want = true;
+						}
+					}
+					else if (shotSize == ocrShotSize && shotSize > 0)
+					{
+						ocrShotPending = false;
+						int inPipe[2] = { -1, -1 }, outPipe[2] = { -1, -1 };
+						if (pipe2(inPipe, O_CLOEXEC) == 0 && pipe2(outPipe, O_CLOEXEC) == 0)
+						{
+							pid_t hp = fork();
+							if (hp == 0)
+							{
+								dup2(inPipe[0], 0);
+								dup2(outPipe[1], 1);
+								::close(inPipe[0]); ::close(inPipe[1]); ::close(outPipe[0]); ::close(outPipe[1]);
+								std::string dict = getConfValue(o.data + "/settings.conf", "ocr_dictionary", "");
+								if (!dict.empty()) setenv("BANANAFRONT_OCR_DICT", dict.c_str(), 1);
+								std::string srv = getConfValue(o.data + "/settings.conf", "ocr_anki_server", "");
+								if (!srv.empty()) setenv("BANANAFRONT_ANKI_SERVER", srv.c_str(), 1);
+								const char* bin = access("/usr/bin/banana-ocr", X_OK) == 0 ? "/usr/bin/banana-ocr" : "/data/ocr-test/banana-ocr";
+								execl(bin, "banana-ocr", shot.c_str(), (char*)nullptr);
+								_exit(127);
+							}
+							if (hp > 0)
+							{
+								ocrPid = hp;
+								::close(inPipe[0]); ::close(outPipe[1]);
+								ocrHelpIn = inPipe[1]; ocrHelpOut = outPipe[0];
+								int fl = fcntl(ocrHelpOut, F_GETFL, 0);
+								if (fl >= 0) fcntl(ocrHelpOut, F_SETFL, fl | O_NONBLOCK);
+								logf("game panel: banana-ocr on %s", shot.c_str());
+							}
+							else { ::close(inPipe[0]); ::close(inPipe[1]); ::close(outPipe[0]); ::close(outPipe[1]); }
+						}
+						if (ocrHelpOut < 0)
+						{
+							std::lock_guard<std::mutex> l(worker.uiLock);
+							settingsView.ocrFeed("OCRFAIL\tbanana-ocr helper missing");
+						}
+						want = true;
+					}
+					else ocrShotSize = shotSize;
+				}
+				// BananaFront didn't answer the panel OCR (20 s): try the RetroArch screenshot path once
+				if (!ocrRaTried && !ocrShotPending && ocrHelpOut < 0)
+				{
+					bool failed = false;
+					{ std::lock_guard<std::mutex> l(worker.uiLock); failed = settingsView.ocrIsOpen() && settingsView.ocrFailed(); }
+					if (failed) { ocrRaTried = true; ocrStartRa(); }
+				}
+				if (ocrPid > 0) { int st = 0; if (waitpid(ocrPid, &st, WNOHANG) == ocrPid) ocrPid = -1; }
+			}
 			pollfd fds[40];
 			int in[32], ni = input.fds(in, 32), nf = 0;
-			int outAt = -1, pidAt = -1;
+			int outAt = -1, pidAt = -1, helpAt = -1;
 			fds[nf++] = { disp.pollFd(), POLLIN, 0 };
 			for (int i = 0; i < ni; i++) fds[nf++] = { in[i], POLLIN, 0 };
 			if (outFd >= 0) { outAt = nf; fds[nf++] = { outFd, POLLIN, 0 }; }
+			if (ocrHelpOut >= 0) { helpAt = nf; fds[nf++] = { ocrHelpOut, POLLIN, 0 }; }
 			if (pidFd >= 0) { pidAt = nf; fds[nf++] = { pidFd, POLLIN, 0 }; }
 			if (poll(fds, nf, compLink.waiting() ? 10 : 100) <= 0) continue;	// (an export's answer is looked for, not signalled)
 			if (pidAt >= 0 && (fds[pidAt].revents & POLLIN)) continue;	// it ended: waitpid above
@@ -3611,6 +3725,35 @@ int main(int argc, char** argv)
 							gameComp.feed((line + "\n").data(), line.size() + 1);
 						}
 					}
+				}
+			}
+			if (helpAt >= 0 && (fds[helpAt].revents & (POLLIN | POLLHUP)))
+			{
+				char buf[16384];
+				ssize_t n;
+				bool eof = false;
+				while ((n = read(ocrHelpOut, buf, sizeof buf)) > 0)
+				{
+					ocrHelpBuf.append(buf, (size_t)n);
+					size_t nl;
+					while ((nl = ocrHelpBuf.find('\n')) != std::string::npos)
+					{
+						std::string line = ocrHelpBuf.substr(0, nl);
+						ocrHelpBuf.erase(0, nl + 1);
+						if (line.rfind("OCR", 0) == 0)
+						{
+							std::lock_guard<std::mutex> l(worker.uiLock);
+							settingsView.ocrFeed(line);
+						}
+					}
+				}
+				if (n == 0) eof = true;
+				if (eof)
+				{
+					::close(ocrHelpOut); ocrHelpOut = -1;
+					if (ocrHelpIn >= 0) { ::close(ocrHelpIn); ocrHelpIn = -1; }
+					if (ocrPid > 0) { kill(ocrPid, SIGTERM); ocrPid = -1; }
+					want = true;
 				}
 			}
 			for (int i = 1; i <= ni; i++)
@@ -3653,6 +3796,7 @@ int main(int argc, char** argv)
 						command(a, "");
 					});
 		}
+		ocrKillHelper();
 		if (pidFd >= 0) ::close(pidFd);
 		gameNoticeScreen = -1;
 		if (gbaHost)
@@ -4030,7 +4174,20 @@ int main(int argc, char** argv)
 		{
 			if (panel)
 			{
-				gamePanel(pid, status, gameScreen, cmdFd, outFd, lib.gameAt(game).title, sd.name);
+				// BananaFront or RetroArch proper? run-retroarch dispatches internally (its BF_SYSTEMS, in step
+				// here): a run-bananafront line is BananaFront; a run-retroarch line is too, unless the frontend
+				// is set to RetroArch or RetroAchievements hardcore keeps RetroArch
+				bool bfLikely = bfGame;
+				if (!bfLikely && run.find("run-retroarch") != std::string::npos)
+				{
+					const bool bfSys = sd.id == "gb" || sd.id == "gbc" || sd.id == "gba" || sd.id == "megadrive" ||
+						sd.id == "nes" || sd.id == "snes" || sd.id == "pico-8";
+					std::string fe;
+					{ auto i = settings.find("ra_frontend"); if (i != settings.end()) fe = i->second; }
+					const std::string hc = getConfValue("/data/retroarch/retroarch.cfg", "cheevos_hardcore_mode_enable", "");
+					bfLikely = bfSys && fe != "retroarch" && hc != "true" && hc != "\"true\"";
+				}
+				gamePanel(pid, status, gameScreen, cmdFd, outFd, lib.gameAt(game).title, sd.name, bfLikely);
 			}
 			else if (ndsPage)
 			{

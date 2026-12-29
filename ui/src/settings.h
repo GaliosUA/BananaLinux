@@ -163,6 +163,7 @@ namespace banana
 		void ocrFeed(const std::string& line);			// one OCR... line from the emulator
 		GameAction ocrPad(int code);				// a pad press while the page is up (G_NONE: the game's)
 		bool ocrIsOpen() const { return gOcrOpen; }
+		bool ocrFailed() const { return gOcrState == 2; }
 		int ocrSelReq = -1;						// G_OCRSEL's word (main's command reads it)
 		// the GBA Pokémon companion's pages (gba/panel.h) for the game the host runs one for: host, null none (after
 		// gameOpen, with companion set); gbaRelease before the host goes
