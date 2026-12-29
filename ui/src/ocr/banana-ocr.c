@@ -417,6 +417,7 @@ int main(int argc, char **argv) {
     if (argc < 2) { printf("OCRFAIL\tusage: banana-ocr <screenshot.png>\n"); fflush(stdout); return 1; }
     char clean[512];
     if (!ocr_init_once()) {
+        remove(argv[1]);
         panel_clean(clean, sizeof clean, ocr_msg[0] ? ocr_msg : "OCR init failed");
         printf("OCRFAIL\t%s\n", clean);
         fflush(stdout);
@@ -424,6 +425,7 @@ int main(int argc, char **argv) {
     }
     int w = 0, h = 0;
     uint32_t *px = read_png(argv[1], &w, &h);
+    remove(argv[1]);	/* temp screenshot: pixels are in memory now */
     if (!px || w <= 0 || h <= 0) {
         printf("OCRFAIL\tNo readable screenshot\n");
         fflush(stdout);

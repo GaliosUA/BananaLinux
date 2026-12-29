@@ -3672,7 +3672,6 @@ int main(int argc, char** argv)
 								ocrHelpIn = inPipe[1]; ocrHelpOut = outPipe[0];
 								int fl = fcntl(ocrHelpOut, F_GETFL, 0);
 								if (fl >= 0) fcntl(ocrHelpOut, F_SETFL, fl | O_NONBLOCK);
-								std::remove(shot.c_str());	// temp screenshot: helper opened it; no leftovers
 								logf("game panel: banana-ocr on %s", shot.c_str());
 							}
 							else { ::close(inPipe[0]); ::close(inPipe[1]); ::close(outPipe[0]); ::close(outPipe[1]); }
