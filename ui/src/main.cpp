@@ -3836,7 +3836,8 @@ int main(int argc, char** argv)
 		bool gcOn = !pkOn && panel && settings["game_companion"] == "on" &&
 			((access("/data/banana/companions", F_OK) == 0 && gameComp.open(rom, "/data/banana/companions", sd.id)) ||
 				gameComp.open(rom, "/usr/share/banana/companions", sd.id));	// (the card's own first)
-		if (pkOn || gcOn || (panel && bfGame))	// (BananaFront: the panel's OCR page reads its replies on this pipe even with no companion)
+		if (panel)	// (every panel game: run-retroarch may dispatch to BananaFront internally, whose OCR page reads its
+								// stdout pipe here; with no companion the lines are dropped unless they are OCR's)
 		{
 			unlink(OUT);
 			if (mkfifo(OUT, 0600) == 0) outFd = ::open(OUT, O_RDWR | O_NONBLOCK | O_CLOEXEC);

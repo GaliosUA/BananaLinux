@@ -30,6 +30,9 @@ export BANANADS_LOG_FILE=$L/bananads.log
 for b in l2 r2 l3 r3; do
     export BANANADS_INPUT_$(echo $b | tr a-z A-Z)=$(/usr/libexec/banana/nds-buttons get $b)
 done
+# L3's old default (blow) on a card from before OCR: BananaDS gets the OCR screen on L3 instead (the mic blow
+# stays on the menu's Quick settings row); an explicit other job in Settings is kept
+[ "$BANANADS_INPUT_L3" = blow ] && export BANANADS_INPUT_L3=ocr
 # ...and Swap A and B, Swap X and Y (two rows since #343): the pad's A the DS's B and so on (off: bananads.conf's
 # input.a... or the pad as printed)
 swap_env() {

@@ -7,6 +7,7 @@
 #   nds-buttons drastic <drastic.cfg>   DraStic's controls for them written into the file; prints the joystick
 #                                       buttons that swap the screens, for SuperDrastic's DSFLIP_SWAP_BUTTONS
 # A job: a DS button (a b x y l r start select), swap, save, load, ff (fast-forward on and off), blow (the mic, held),
+# ocr (the OCR lookup screen; BananaDS's input.<button> job, SuperDrastic intercepts L3 itself),
 # menu, none. BananaDS takes the job as it is (run-bananads: BANANADS_INPUT_<BUTTON>). DraStic has a control a job
 # (SAVE_STATE...), each with two buttons (controls_a and controls_b); swap is SuperDrastic's own. F + R and F + L save
 # and load a state in both whatever these are, so DraStic's save and load state controls always have a button: one
@@ -14,8 +15,8 @@
 S=${NDS_BUTTONS_SETTINGS:-/data/banana/settings.conf}   # (the variable: tests)
 get() {
     v=$(sed -n "/^ *nds_btn_$1 *= */{s///;s/ *\$//;h};\${x;p}" $S 2>/dev/null)
-    case $v in a|b|x|y|l|r|start|select|swap|save|load|ff|blow|menu|none) echo "$v"; return ;; esac
-    case $1 in l2) echo swap ;; r2) echo ff ;; l3) echo blow ;; *) echo none ;; esac
+    case $v in a|b|x|y|l|r|start|select|swap|save|load|ff|blow|ocr|menu|none) echo "$v"; return ;; esac
+    case $1 in l2) echo swap ;; r2) echo ff ;; l3) echo ocr ;; *) echo none ;; esac
 }
 val() { sed -n "/^ *$1 *= */{s///;s/ *\$//;h};\${x;p}" $S 2>/dev/null; }
 swapab() { [ "$(val nds_swap_ab)" = on ] && echo on || echo off; }
