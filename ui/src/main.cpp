@@ -3897,7 +3897,7 @@ int main(int argc, char** argv)
 		// PPSSPP (run-psp) takes the lease too, its tiles through a virtual keyboard (pspGame)
 		pspGame = run.find("run-psp") != std::string::npos;
 		const bool bfGame = run.find("run-bananafront") != std::string::npos;	// (its stdout pipe carries the OCR page's replies, companion or not)
-		bool ra = pspGame || run.find("run-retroarch") != std::string::npos || run.find("run-ps1") != std::string::npos ||
+		bool ra = pspGame || run.find("run-retroarch") != std::string::npos || run.find("run-ra-menu") != std::string::npos || run.find("run-ps1") != std::string::npos ||
 			bfGame ||
 			(run.find("run-pico8") != std::string::npos && access("/data/roms/pico-8/pico8_64", F_OK) != 0);
 		// this game's own value (X on it: banana/ra-per-game-<name>.conf, "<system>/<ROM file name> = <value>", as
