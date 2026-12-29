@@ -3766,6 +3766,11 @@ int main(int argc, char** argv)
 						{
 							std::lock_guard<std::mutex> l(worker.uiLock);
 							if (settingsView.gameButton(ev.code, nowMs())) want = true;
+							else if (ev.code == BTN_THUMBL && !bfLikely)	// stick click: OCR in RetroArch games (BananaFront opens its own OCR on it)
+							{
+								command(settingsView.ocrIsOpen() ? Settings::G_OCR_CLOSE : Settings::G_OCR, "");
+								want = true;
+							}
 							else
 							{
 								Settings::GameAction oa = settingsView.ocrPad(ev.code);
@@ -3987,7 +3992,7 @@ int main(int argc, char** argv)
 			if (mkfifo(OUT, 0600) == 0) outFd = ::open(OUT, O_RDWR | O_NONBLOCK | O_CLOEXEC);
 			if (outFd < 0) { logf("companion: no pipe for RetroArch's replies"); companion.close(); gameComp.close(); }
 			else if (pkOn) logf("pokemon companion: %s", companion.game()->name);
-			else logf("game companion: %s (%s%s%s)", gameComp.game()->title.c_str(), gameComp.game()->file.c_str(),
+			else if (gcOn) logf("game companion: %s (%s%s%s)", gameComp.game()->title.c_str(), gameComp.game()->file.c_str(),
 				gameComp.game()->translation.empty() ? "" : ", words from ", gameComp.game()->translation.c_str());
 		}
 		// the DS Pokémon companion (alpha; settings.conf nds_companion): no panel of its own beside a DS game, so its
