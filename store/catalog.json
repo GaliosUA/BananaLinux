@@ -42,7 +42,7 @@
      "bin/qmunana"
     ],
     "version_file": "VERSION",
-    "version_match": "([0-9]+(?:[.][0-9]+)*)"
+    "version_match": "([0-9]+[.][0-9]+[.][0-9]+)"
    },
    "menu": {
     "system": "qmunana",
@@ -473,61 +473,6 @@
       }
     },
     {
-      "id": "peelbrew",
-      "name": "Peel Brew",
-      "tile": "Peel Brew",
-      "kind": "app",
-      "developer": "Noctil Patchworks (ievy3)",
-      "genre": "Tool",
-      "players": "1",
-      "releasedate": "20261222T000000",
-      "accent": "#ff9f2e",
-      "summary": "[Community] [Chinese option] Finds open-source 3DS homebrew and downloads it for Peel 3DS.",
-      "description": "[Community] [Chinese option] A small homebrew store for Peel 3DS, on both screens: read about a game on the top screen, pick and download it on the bottom one with the buttons or a touch. It lists 20 open-source homebrew games and 23 ports, each with its licence, its size and how it ran in Peel 3DS; ports nobody could play yet are marked Untested. It comes with no games and no emulator: Peel 3DS, from this Store, plays what it downloads. Every file comes from its developer's own GitHub release and must match a recorded SHA-256. Most ports need files from your own copy of the original game; Peel Brew says which ones before the download and doesn't provide them. Games go to roms/3ds/Homebrew on either card and appear in Peel 3DS's library, not on the BananaOS menu. Your own files are never replaced or deleted, nothing runs in the background and nothing starts by itself. The game list updates over the internet. In English, Korean, Simplified and Traditional Chinese. Tested on the RG DS Plus, not yet on the RG DS. Downloaded games and its settings stay when it is removed. By Noctil Patchworks (ievy3), MIT; its game list is GPL-3.0-or-later and builds on Universal-DB's data.",
-      "icon": "apps/peelbrew/icon.png",
-      "screenshots": [
-        "apps/peelbrew/discover-top.png",
-        "apps/peelbrew/discover-bottom.png",
-        "apps/peelbrew/library-bottom.png"
-      ],
-      "devices": [
-        "rgds-plus",
-        "rgds"
-      ],
-      "requires": {
-        "bananaos": "0.8.0"
-      },
-      "release": {
-        "github": "ievy3/Peel-Brew",
-        "tag_prefix": "v",
-        "asset": "Peel-Brew-v{version}-BananaOS-aarch64.zip"
-      },
-      "package": {
-        "root": ".",
-        "dest": "/storage/.config/rocknixds/peelbrew",
-        "check": "peel-brew",
-        "version_file": "database/catalog.json",
-        "version_match": "\"app\": \"([0-9]+[.][0-9]+[.][0-9]+)\"",
-        "setup": [
-          "/bin/sh",
-          "-c",
-          "set -e; p=\"$1/store\"; d=\"$2\"; t=\"${d%/apps/*}/tiles\"; test -f \"$p/apps/peelbrew/peel-brew\"; test -f \"$p/apps/peelbrew/database/catalog.json\"; test -f \"$p/tiles/Peel Brew.sh\"; test -f \"$p/tiles/media/box/Peel Brew.png\"; rm -rf \"$d.new\" \"$d.old\"; mv \"$p/apps/peelbrew\" \"$d.new\"; chmod 755 \"$d.new/peel-brew\"; cp \"$p/tiles/media/box/Peel Brew.png\" \"$d.new/box.png\"; mkdir -p \"$t\"; cp \"$p/tiles/Peel Brew.sh\" \"$t/Peel Brew.sh.new\"; chmod 755 \"$t/Peel Brew.sh.new\"; if [ -e \"$d\" ]; then mv \"$d\" \"$d.old\"; fi; mv \"$d.new\" \"$d\"; mv \"$t/Peel Brew.sh.new\" \"$t/Peel Brew.sh\"; rm -rf \"$d.old\"; sync",
-          "peelbrew",
-          "{package}",
-          "{dest}"
-        ]
-      },
-      "menu": {
-        "system": "peelbrew",
-        "folder": "/storage/.config/rocknixds/apps/peelbrew",
-        "entry": "Peel Brew.sh",
-        "media": {
-          "image": "box.png"
-        },
-        "ports": false
-      }
-    },
-    {
       "id": "dodakvarter",
       "name": "Döda Kvarter",
       "tile": "Döda Kvarter",
@@ -815,7 +760,7 @@
           "bin/bilinana"
         ],
         "version_file": "VERSION",
-        "version_match": "([0-9]+(?:[.][0-9]+)*)"
+        "version_match": "([0-9]+[.][0-9]+[.][0-9]+)"
       },
       "menu": {
         "system": "bilinana",
@@ -867,7 +812,7 @@
           "bin/manganana"
         ],
         "version_file": "VERSION",
-        "version_match": "([0-9]+(?:[.][0-9]+)*)"
+        "version_match": "([0-9]+[.][0-9]+[.][0-9]+)"
       },
       "menu": {
         "system": "manganana",
@@ -972,7 +917,7 @@
           "launch.sh"
         ],
         "version_file": "VERSION",
-        "version_match": "([0-9]+(?:[.][0-9]+)*)"
+        "version_match": "([0-9]+[.][0-9]+)"
       },
       "menu": {
         "system": "bananafilemanager",
@@ -1142,72 +1087,6 @@
         "system": "easyrpg",
         "folder": "/storage/.config/rocknixds/apps/easyrpg",
         "entry": "EasyRPG.sh",
-        "launch": "launch.sh",
-        "ports": false,
-        "media": {
-          "image": "images/icon.png"
-        }
-      }
-    },
-    {
-      "id": "pocketrm",
-      "name": "PocketRM",
-      "tile": "PocketRM",
-      "kind": "app",
-      "developer": "xboo1985",
-      "genre": "Emulator",
-      "players": "1",
-      "releasedate": "20261225T000000",
-      "accent": "#c0392b",
-      "summary": "[Community] [Chinese option] RPG Maker XP, VX and VX Ace games: a dual-screen launcher with covers, engine and save checks, and hold-R2 4x fast-forward in play.",
-      "description": "[Community] [Chinese option] PocketRM runs RPG Maker XP, VX and VX Ace games on the RG DS / RG DS Plus with mkxp-z (GLES, aarch64). The Store tile opens a dual-screen launcher: the top screen is the game grid with covers, the bottom one the selected game's card (the engine it detected, the RTP files it still needs, its fonts and its saves) with Launch, Cover and Settings there; the first launch asks for Chinese or English once and Settings switches it later. It scans roms/rpgss on both cards with case-insensitive paths, taking game folders, .zip packs, squashfs images and .rgssdir pointers, and a game without a cover gets one from its own title screen. The installer also registers the [rpgss] system on the main menu, so games start from the shelf as well. In play, holding R2 runs at 4x with a corner badge (release to go back to 1x), the volume keys bring up BananaOS's volume display over the game, and F + Start force-quits. The RTP (audio, fonts, graphics) is not bundled: download its packages from the releases and unpack them into roms/rpgss/_rtp on either card. Games, covers, saves and settings stay on the card when it is removed. Free software; the Store follows its releases.",
-      "icon": "apps/pocketrm/icon.png",
-      "screenshots": [
-        "apps/pocketrm/grid-top.png",
-        "apps/pocketrm/lang-top.png",
-        "apps/pocketrm/settings-bottom.png"
-      ],
-      "devices": [
-        "rgds",
-        "rgds-plus"
-      ],
-      "release": {
-        "github": "xboo1985/PocketRM",
-        "tag_prefix": "v",
-        "asset": "PocketRM-v{version}-BananaOS-aarch64.zip"
-      },
-      "package": {
-        "root": "apps/pocketrm",
-        "dest": "/storage/.config/rocknixds/pocketrm",
-        "check": "launch.sh",
-        "keep": [
-          "settings.json"
-        ],
-        "executable": [
-          "launch.sh",
-          "launch-game.sh",
-          "install.sh",
-          "uninstall.sh",
-          "store-remove.sh",
-          "runtime/mkxp-z",
-          "bin/auto-cover.py",
-          "bin/engine_probe.py",
-          "bin/merge-systems.py",
-          "bin/pkm-bridge-wrap",
-          "bin/pocketrm-hotkeys.py",
-          "bin/pocketrm-picker.py",
-          "bin/shelf-icon.py",
-          "bin/unpack-game.py"
-        ],
-        "version_file": "VERSION",
-        "version_match": "([0-9]+(?:[.][0-9]+)*)",
-        "post_install": "install.sh",
-        "pre_remove": "store-remove.sh"
-      },
-      "menu": {
-        "system": "pocketrm",
-        "folder": "/storage/.config/rocknixds/apps/pocketrm",
-        "entry": "PocketRM.sh",
         "launch": "launch.sh",
         "ports": false,
         "media": {
@@ -1678,60 +1557,6 @@
         "system": "balatrobanana",
         "folder": "/storage/.config/rocknixds/apps/balatrobanana",
         "entry": "Balatro.sh"
-      }
-    },
-    {
-      "id": "scubavm",
-      "name": "ScubaVM",
-      "tile": "ScubaVM",
-      "kind": "app",
-      "developer": "Sidewinderr",
-      "genre": "Emulator",
-      "players": "1",
-      "releasedate": "20261227T000000",
-      "accent": "#0b1622",
-      "summary": "[Community] Dual-screen ScummVM 2026.4.0 with 35 engines, touch deck, keyboard, notepad, and cover art.",
-      "description": "[Community] A dual-screen standalone ScummVM 2026.4.0 app for the Anbernic RG DS on BananaOS (GPL-3.0-or-later), running on the system Panfrost GLES 3.1 driver. The game runs at full 640x480 on one panel while the other hosts a 5-tab touch companion deck: PAD (relative trackpad, 2-finger right click, session clock, low-battery warning), KEYS (full QWERTY with modifiers, F1/F5, quick parser words), ACT (Game Menu, Quick Save, Skip Line/Cutscene, Pause, Inventory, Fast Forward 1x/2x/3x, Screenshot), NOTE (finger-drawing scratchpad and walkthrough reader), and SWAP (instant panel swap with direct evdev touch on both screens). Includes PNG, JPEG, FreeType2, Theora, Ogg Vorbis, MP3 (libmad), bundled engine-data (.dat), GUI themes, and vkeybd packs. Before launch, a dual-screen library provides search keyboard, cover art fetching, Continue and Save Slot thumbnail grid, backup/restore ZIP, screenshot gallery, controller test, safe mode after crash, and GitHub updates with SHA-256 verification. Unofficial notice: ScubaVM is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them.",
-      "icon": "apps/scubavm/icon.png",
-      "screenshots": [
-        "apps/scubavm/screen.png"
-      ],
-      "devices": [
-        "rgds",
-        "rgds-plus"
-      ],
-      "requires": {
-        "bananaos": "0.6.0"
-      },
-      "release": {
-        "github": "Sidewinderr/ScubaVM",
-        "tag_prefix": "v",
-        "asset": "scubavm-{version}-bananaos-aarch64.tar.gz"
-      },
-      "package": {
-        "root": ".",
-        "dest": "/storage/banana/scubavm",
-        "check": "current",
-        "keep": [
-          "userdata"
-        ],
-        "version_file": "current",
-        "version_match": "([0-9][0-9.]*)",
-        "setup": [
-          "python3",
-          "{package}/runtime/{version}/scubavm_update.py",
-          "--setup",
-          "{package}"
-        ],
-        "setup_env": {
-          "SCUBAVM_ROOT": "{dest}"
-        }
-      },
-      "menu": {
-        "system": "scubavm",
-        "folder": "/storage/.config/rocknixds/apps/scubavm",
-        "entry": "ScubaVM.sh",
-        "ports": false
       }
     }
   ]
