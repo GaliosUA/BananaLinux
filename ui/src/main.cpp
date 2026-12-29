@@ -3713,7 +3713,8 @@ int main(int argc, char** argv)
 					{
 						std::string line = ocrBuf.substr(0, nl);
 						ocrBuf.erase(0, nl + 1);
-						if (line.rfind("OCR", 0) == 0 && (line.size() == 3 || line[3] == '\t'))
+						if (line.rfind("OCRBEGIN", 0) == 0 || line.rfind("OCRWORD", 0) == 0 || line.rfind("OCRSEL", 0) == 0 ||
+							line.rfind("OCRFAIL", 0) == 0 || line.rfind("OCRMSG", 0) == 0 || line.rfind("OCREND", 0) == 0)
 						{
 							std::lock_guard<std::mutex> l(worker.uiLock);
 							settingsView.ocrFeed(line);
