@@ -157,23 +157,28 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
     out->src_w = w; out->src_h = h;
     if (!g_ready || !g_be) { snprintf(out->error, sizeof(out->error), "ocr not ready: %.120s", ocr_lookup_last_error()); return -1; }
     if (!xrgb || w <= 0 || h <= 0 || w > 4096 || h > 4096) { snprintf(out->error, sizeof(out->error), "bad image"); return -1; }
-    if (scale <= 0) scale = (w < 400) ? 2 : 1;
+    /* a panel-sized frame (1024x768 with a border/shader) is several times the game's own
+     * picture: sample it down first, or the prescan/spotter crawls on the handheld's CPU */
+    int k = 1;
+    while (w / k > 640 || h / k > 480) k++;
+    int gw = w / k, gh = h / k;
+    if (scale <= 0) scale = (gw < 400) ? 2 : 1;
     if (scale > 4) scale = 4;
     out->scale = scale;
 
     double t0 = now_ms();
-    uint8_t *gray = (uint8_t *)malloc((size_t)w * h);
+    uint8_t *gray = (uint8_t *)malloc((size_t)gw * gh);
     if (!gray) { snprintf(out->error, sizeof(out->error), "oom gray"); return -1; }
-    for (int y = 0; y < h; y++) {
-        const uint32_t *row = (const uint32_t *)((const uint8_t *)xrgb + (size_t)y * stride);
-        for (int x = 0; x < w; x++) {
-            uint32_t px = row[x];
+    for (int y = 0; y < gh; y++) {
+        const uint32_t *row = (const uint32_t *)((const uint8_t *)xrgb + (size_t)(y * k) * stride);
+        for (int x = 0; x < gw; x++) {
+            uint32_t px = row[x * k];
             uint8_t r = (px >> 16) & 0xff, g = (px >> 8) & 0xff, b = px & 0xff;
-            gray[y*w + x] = (uint8_t)((r * 30 + g * 59 + b * 11) / 100);
+            gray[y*gw + x] = (uint8_t)((r * 30 + g * 59 + b * 11) / 100);
         }
     }
     int ow=0, oh=0;
-    uint8_t *scaled = upscale_gray(gray, w, h, scale, &ow, &oh);
+    uint8_t *scaled = upscale_gray(gray, gw, gh, scale, &ow, &oh);
     free(gray);
     if (!scaled) { snprintf(out->error, sizeof(out->error), "oom scale"); return -1; }
 
