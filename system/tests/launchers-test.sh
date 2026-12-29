@@ -83,7 +83,7 @@ check "$(hires) $(ls -A config | grep -c settings)" "1 0" "a value other than 0 
 echo "nds-buttons: DraStic's L2, R2, L3, R3 from Settings > Nintendo DS > Buttons (#151, replaces #113/#77's fixed move)"
 IMG=$R/buildroot/board/rgds/drastic.cfg
 keys() { grep -E "^controls_$1\[CONTROL_INDEX_(FAST_FORWARD|SAVE_STATE|LOAD_STATE|FAKE_MICROPHONE|MENU)\]" "${2:-config/drastic.cfg}" | sed 's/.*_INDEX_//; s/\] = /=/' | tr '\n' ' '; }
-check "$(keys a "$IMG")" "MENU=65535 SAVE_STATE=1054 LOAD_STATE=1055 FAST_FORWARD=1031 FAKE_MICROPHONE=1035 " "the image's controls_a: F+R save, F+L load, R2 fast forward, L3 blow, L3 not the menu"
+check "$(keys a "$IMG")" "MENU=65535 SAVE_STATE=1054 LOAD_STATE=1055 FAST_FORWARD=1031 FAKE_MICROPHONE=65535 " "the image's controls_a: F+R save, F+L load, R2 fast forward, L3 OCR (no mic mapping), L3 not the menu"
 check "$(grep -c '^controls_a.* = 1036$' "$IMG")" "0" "nothing on R3 in the image's set a"
 # a card from before (0.5.0.1: fast forward R3, save R2, load L2, the menu on L3) with the defaults: the image's set a
 sed -e 's/^\(controls_a\[CONTROL_INDEX_SAVE_STATE\]\) = .*/\1 = 1031/' -e 's/^\(controls_a\[CONTROL_INDEX_LOAD_STATE\]\) = .*/\1 = 1030/' \
