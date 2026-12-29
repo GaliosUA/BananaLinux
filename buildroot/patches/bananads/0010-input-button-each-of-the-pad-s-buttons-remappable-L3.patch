@@ -1,41 +1,19 @@
-From 9299e2cf0798e4744623125fb113eb31b500ffd1 Mon Sep 17 00:00:00 2001
-From: Toby Smith <toby.smith@seluna.co.uk>
-Date: Sat, 31 Oct 2026 14:01:56 +0000
-Subject: [PATCH] input.<button>: each of the pad's buttons remappable; L2
- swaps, R2 fast-forwards, L3 blows
-
-L3 was a third way into the in-game menu, beside F and HOME (#55), and no
-button could be moved (#52). input.<button> (a b x y l r start select up
-down left right l2 r2 l3 r3) now says what each does in a game: one of the
-DS's buttons, or a job (menu, swap, save, load, ff, ffhold, screenshot,
-blow, none). blow is the menu's Blow for as long as the button is held,
-as SuperDrastic's blow key. The defaults are the pad as printed, L2 the
-screens swapped, R2 fast-forward on and off, L3 a blow (it was the menu)
-and R3 nothing (the RG DS Plus has none), as BananaOS sets SuperDrastic's.
-F + a button, HOME and the menu's own keys never change, so no setting can
-lock the menu away. The menu's Hotkeys page lists the buttons with a job.
----
- bananads/docs/SETTINGS.md     |   3 +-
- bananads/src/frontend_kms.cpp | 149 ++++++++++++++++++++++++++--------
- bananads/src/menu.c           |   4 +-
- 3 files changed, 117 insertions(+), 39 deletions(-)
-
 diff --git a/bananads/docs/SETTINGS.md b/bananads/docs/SETTINGS.md
-index 4f351fb..5998c2a 100644
+index 0b08723..78cb238 100644
 --- a/bananads/docs/SETTINGS.md
 +++ b/bananads/docs/SETTINGS.md
-@@ -151,7 +151,8 @@ key can also come from the environment as `BANANADS_<KEY>` (dots become undersco
+@@ -152,7 +152,8 @@ key can also come from the environment as `BANANADS_<KEY>` (dots become undersco
  | `sdl.refresh` | `60` | the presents per second with `sdl.vsync=off` (the display's refresh: the RG DS Plus's panels run at 60.003 Hz) |
  | `kms.top` | `$BANANADS_TOP`, else `DSI-2` | the connector of the panel that shows the top screen; the other connected panel of the same type shows the bottom one (`Virtual-2` in QEMU) |
  | `kms.touch` | `$BANANADS_TOUCH`, else `fe5e0000.i2c` | the bottom panel's touchscreen: the input device whose sysfs path contains this |
 -| `kms.menu` | `on` | the in-game menu (src/menu.c: SuperDrastic's, in BananaOS's colours): L3 pauses the game and opens it on both panels. Resume, Save and Load (8 slots with pictures; a load can be undone), Quick settings (volume, brightness, the microphone's meter and a blow), Restart game, Quit game. `kms.menu_test=<n>` opens it 3 s in, on the main page (1), Save (2), Load (3), Quick settings (4) or the quit question (5), for tests |
 +| `kms.menu` | `on` | the in-game menu (src/menu.c: SuperDrastic's, in BananaOS's colours): F or HOME (and a button set to `menu`, `input.<button>`) pauses the game and opens it on both panels. Resume, Save and Load (8 slots with pictures; a load can be undone), Quick settings (volume, brightness, the microphone's meter and a blow), Restart game, Quit game. `kms.menu_test=<n>` opens it 3 s in, on the main page (1), Save (2), Load (3), Quick settings (4) or the quit question (5), for tests |
-+| `input.<button>` | as the pad is printed; `input.l2` `swap`, `input.r2` `ff`, `input.l3` `blow`, `input.r3` `none` (the RG DS Plus has no R3) | what a button of the pad does in a game. `<button>`: `a` `b` `x` `y` `l` `r` `start` `select` `up` `down` `left` `right` `l2` `r2` `l3` `r3`. The value: one of the DS's buttons (`a` `b` `x` `y` `l` `r` `start` `select` `up` `down` `left` `right`; two buttons can be the same DS button) or a job: `menu` (the in-game menu, on release), `swap` (the screens, as F + SELECT, remembered for the game), `save` / `load` (slot 1, as F + R / F + L), `ff` (fast-forward on and off, as F + X), `ffhold` (fast-forward while held), `screenshot`, `blow` (the game hears a blow on the mic while it's held, the menu's Blow, the mic on or off), `none`. A keyboard's keys follow the button they stand for. F + a button, HOME and the menu's own keys never change, so no setting leaves you without the menu. A value it doesn't know is logged and the button keeps its own |
++| `input.<button>` | as the pad is printed; `input.l2` `swap`, `input.r2` `ff`, `input.l3` `ocr`, `input.r3` `none` (the RG DS Plus has no R3) | what a button of the pad does in a game. `<button>`: `a` `b` `x` `y` `l` `r` `start` `select` `up` `down` `left` `right` `l2` `r2` `l3` `r3`. The value: one of the DS's buttons (`a` `b` `x` `y` `l` `r` `start` `select` `up` `down` `left` `right`; two buttons can be the same DS button) or a job: `menu` (the in-game menu, on release), `swap` (the screens, as F + SELECT, remembered for the game), `save` / `load` (slot 1, as F + R / F + L), `ff` (fast-forward on and off, as F + X), `ffhold` (fast-forward while held), `screenshot`, `blow` (the game hears a blow on the mic while it's held, the menu's Blow, the mic on or off), `ocr` (OCR lookup screen, on release), `none`. A keyboard's keys follow the button they stand for. F + a button, HOME and the menu's own keys never change, so no setting leaves you without the menu. A value it doesn't know is logged and the button keeps its own |
  | `kms.lowlat` | `off` | **Experimental.** `on`: low latency. Each frame is aimed at a vblank: the emulator's thread starts it as late as its measured time allows (its own work and the presenter's 2D wait and shader pass, each a decaying maximum, plus `kms.lowlat_pad_us`, plus up to 16 ms more after frames that showed late; never the time a frame waited for the panels), so the buttons are read as late as possible. Frames are held to their own vblank's window (never shown a refresh early) and up to three may wait, so a game slower than a refresh starts the next frame early instead of stuttering; the next frame always aims at the refresh after the last waiting one. Measured in 0.5.0 (agent-qa/LL2.md): 15-21 ms from a frame's start to the panels instead of 48-60, 0-3 repeats a minute in a Mario Kart DS race (single frames of 20-60 ms can't be hidden without buffering). cpugov uses a tighter step-down rule (`cpugov.tail` 0.8) and its own memory (`<rom>.<scale>.lowlat`). The game runs at the panels' rate (as `kms.pace=display`). `kms.lowlat_trace=<file>` writes each frame's times at the quit (also without `kms.lowlat`). `runahead1` / `runahead2`: that and run-ahead (`runahead`). A `[lowlat]` log line every 10 s |
  | `kms.lowlat_margin_us` | `1500` | with `kms.lowlat`: the deadline, this long before the earlier panel's vblank; +300 per commit that missed its vblank (at most 5000), back down after a clean 10 s |
  | `kms.lowlat_pad_us` | `1000` | with `kms.lowlat`: added to the frames' measured time when a frame is started |
 diff --git a/bananads/src/frontend_kms.cpp b/bananads/src/frontend_kms.cpp
-index 3f10f22..d9f897d 100644
+index 1ebad83..6084638 100644
 --- a/bananads/src/frontend_kms.cpp
 +++ b/bananads/src/frontend_kms.cpp
 @@ -1447,6 +1447,42 @@ static uint32_t pad_bit(int code) {
@@ -45,16 +23,16 @@ index 3f10f22..d9f897d 100644
 +// input.<button> (docs/SETTINGS.md): what each of the pad's buttons does in a game, a DS button (0-11: the bit of
 +// emu.h's Key*) or one of BananaDS's own jobs. F + a button, HOME and the menu's own keys never change, so no setting
 +// can leave you without a way into the menu or out of the game.
-+enum { PAD_MENU = 100, PAD_SWAP, PAD_SAVE, PAD_LOAD, PAD_FF, PAD_FFHOLD, PAD_SHOT, PAD_BLOW, PAD_NONE };
++enum { PAD_MENU = 100, PAD_SWAP, PAD_SAVE, PAD_LOAD, PAD_FF, PAD_FFHOLD, PAD_SHOT, PAD_BLOW, PAD_OCR, PAD_NONE };
 +enum { P_A, P_B, P_X, P_Y, P_L, P_R, P_START, P_SELECT, P_UP, P_DOWN, P_LEFT, P_RIGHT, P_L2, P_R2, P_L3, P_R3, P_COUNT };
 +static const char* const pad_ds_names[12] = {"a", "b", "select", "start", "right", "left", "up", "down", "r", "l", "x", "y"};
-+static const char* const pad_job_names[] = {"menu", "swap", "save", "load", "ff", "ffhold", "screenshot", "blow", "none"};
++static const char* const pad_job_names[] = {"menu", "swap", "save", "load", "ff", "ffhold", "screenshot", "blow", "ocr", "none"};
 +static const struct { const char* name; int code, kb, def; } pad_buttons[P_COUNT] = {
 +    {"a", BTN_EAST, KEY_ENTER, 0}, {"b", BTN_SOUTH, KEY_BACKSPACE, 1}, {"x", BTN_NORTH, KEY_X, 10},
 +    {"y", BTN_WEST, KEY_Y, 11}, {"l", BTN_TL, KEY_PAGEUP, 9}, {"r", BTN_TR, KEY_PAGEDOWN, 8},
 +    {"start", BTN_START, KEY_S, 3}, {"select", BTN_SELECT, KEY_TAB, 2}, {"up", BTN_DPAD_UP, KEY_UP, 6},
 +    {"down", BTN_DPAD_DOWN, KEY_DOWN, 7}, {"left", BTN_DPAD_LEFT, KEY_LEFT, 5}, {"right", BTN_DPAD_RIGHT, KEY_RIGHT, 4},
-+    {"l2", BTN_TL2, 0, PAD_SWAP}, {"r2", BTN_TR2, 0, PAD_FF}, {"l3", BTN_THUMBL, 0, PAD_BLOW}, {"r3", BTN_THUMBR, 0, PAD_NONE}};  // (the RG DS Plus has no R3)
++    {"l2", BTN_TL2, 0, PAD_SWAP}, {"r2", BTN_TR2, 0, PAD_FF}, {"l3", BTN_THUMBL, 0, PAD_OCR}, {"r3", BTN_THUMBR, 0, PAD_NONE}};  // (the RG DS Plus has no R3; L3 defaults to OCR)
 +static int g_pad[P_COUNT];  // each button's job (pad_init)
 +static int pad_index(int code) {
 +    for (int i = 0; i < P_COUNT; i++)
@@ -81,28 +59,20 @@ index 3f10f22..d9f897d 100644
  static std::vector<InputDev> open_inputs(const std::string& touch_name) {
      std::vector<InputDev> devs;
      DIR* d = opendir("/dev/input");
-@@ -1572,7 +1608,7 @@ static int menu_key(int code) {
-         default: return -1;
-     }
- }
--static bool is_menu_button(int code) { return code == BTN_THUMBL || code == KEY_F2; }
-+static bool is_menu_button(int code) { return code == KEY_F2; }  // (L3: input.l3 = menu)
- // the menu's Hotkeys page: the buttons the input loop below reads (keep the two together), and bananad's volume keys
- // kms.input: scripted presses by emulated frame (a benchmark's input that is the same at every speed and scale, so
- // two runs emulate the same frames: their sound compares bit for bit). headless.input's syntax: "<frame>:<keys>[:<frames
-@@ -1618,13 +1654,28 @@ static std::vector<KmsPress> kms_parse_input(std::string spec) {
+@@ -1619,13 +1655,28 @@ static std::vector<KmsPress> kms_parse_input(std::string spec) {
  static bool g_quit_saves = true;  // resume.on_quit: F + START saves the spot
  static int mh_hotkey(void*, int i, const char** keys, const char** what) {
      static const char* const k[][2] = {
 -        {"F / L3 / HOME", "This menu"}, {"F + R", "Save state (slot 1)"}, {"F + L", "Load state (slot 1)"},
 -        {"R2", "Fast-forward (held)"}, {"F + X", "Fast-forward on / off"}, {"F + L2", "Screenshot"},
-+        {"F / HOME", "This menu"}, {"F + R", "Save state (slot 1)"}, {"F + L", "Load state (slot 1)"},
-+        {"F + X", "Fast-forward on / off"}, {"F + L2", "Screenshot"},
-         {"F + SELECT", "Swap the screens"}, {"F + START", nullptr}, {"VOL + / -", "Volume"}, {"F + VOL + / -", "Brightness"}};
+-        {"F + SELECT", "Swap the screens"}, {"F + START", nullptr}, {"VOL + / -", "Volume"}, {"F + VOL + / -", "Brightness"}, {"L3", "OCR lookup"}};
 -    if (i < 0 || i >= (int)(sizeof k / sizeof k[0])) return 0;
 -    *keys = k[i][0];
 -    *what = k[i][1] ? k[i][1] : g_quit_saves ? "Save your spot and quit" : "Quit";
 -    return 1;
++        {"F / HOME", "This menu"}, {"F + R", "Save state (slot 1)"}, {"F + L", "Load state (slot 1)"},
++        {"F + X", "Fast-forward on / off"}, {"F + L2", "Screenshot"},
++        {"F + SELECT", "Swap the screens"}, {"F + START", nullptr}, {"VOL + / -", "Volume"}, {"F + VOL + / -", "Brightness"}};
 +    const int n = (int)(sizeof k / sizeof k[0]);
 +    if (i < 0) return 0;
 +    if (i < n) {
@@ -114,7 +84,7 @@ index 3f10f22..d9f897d 100644
 +    static const char* const label[P_COUNT] = {"A", "B", "X", "Y", "L", "R", "START", "SELECT", "UP", "DOWN", "LEFT",
 +                                               "RIGHT", "L2", "R2", "L3", "R3"};
 +    static const char* const job[] = {"This menu", "Swap the screens", "Save state (slot 1)", "Load state (slot 1)",
-+                                      "Fast-forward on / off", "Fast-forward (held)", "Screenshot", "Blow on the mic (held)"};
++                                      "Fast-forward on / off", "Fast-forward (held)", "Screenshot", "Blow on the mic (held)", "OCR lookup"};
 +    for (int b = 0, at = n; b < P_COUNT; b++)
 +        if (g_pad[b] >= PAD_MENU && g_pad[b] < PAD_NONE && at++ == i) {
 +            *keys = label[b];
@@ -125,7 +95,7 @@ index 3f10f22..d9f897d 100644
  }
  
  static int mh_canvas(void* c, int panel, uint32_t** px, int* pitch, int* w, int* h) {
-@@ -1830,6 +1881,7 @@ static void opts_init(const Config& cfg, Display& dp) {
+@@ -1834,6 +1885,7 @@ static void opts_init(const Config& cfg, Display& dp) {
      o.fog = cfg.flag("render.fog", true);
      o.fps = cfg.flag("kms.fps", false);
      o.ff_speed = ff_speed_of(cfg.str("kms.ff_speed", "2"));  // (ffspeed.h: "max" too, as save_opt writes it)
@@ -133,7 +103,7 @@ index 3f10f22..d9f897d 100644
  }
  static const int ff_speeds[4] = {0, 2, 3, 99};  // the menu's Fast-forward values: Off, 2x, 3x, Max
  static void save_opt(const char* key, const std::string& v) {
-@@ -2052,7 +2104,7 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2056,7 +2108,7 @@ int run_kms(Emu& emu, const Config& cfg) {
      std::atomic<int> in_touch{-1};  // y << 16 | x, -1 released
      std::atomic<int> in_save{0}, in_load{0};
      std::atomic<bool> run{true};
@@ -142,13 +112,15 @@ index 3f10f22..d9f897d 100644
      const bool menu_on = cfg.flag("kms.menu", true);
      std::mutex pm;
      std::condition_variable pcv;
-@@ -2498,11 +2550,12 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2502,13 +2554,12 @@ int run_kms(Emu& emu, const Config& cfg) {
      ev.version = 3;
      ev.page_flip_handler2 = on_flip;  // one event per CRTC: a frame is on screen once both panels' have come
      uint32_t keys = 0;
 -    bool ff_held = false;  // fast-forward from R2 held down (off again when it's let go)
 +    bool ff_held = false;  // fast-forward from a button held down (input.<button> = ffhold; off again when it's let go)
      bool hot = false, menu_down = false;
+-    bool ocr_down = false;  // L3 held (opens OCR on release; RG DS Plus has no R3. BANANADS_OCR_BUTTON=off/0/-1 disables)
+-    auto ocr_button_on = [] { const char* e = getenv("BANANADS_OCR_BUTTON"); return !(e && (!strcmp(e, "off") || !strcmp(e, "0") || !strcmp(e, "-1"))); };
      bool hot_used = false;      // a button went down while F was held (F + something, not F alone)
      bool home_down = false, home_used = false;  // HOME held, and a key (a volume key: a modifier) pressed meanwhile
      uint32_t stick_keys = 0;    // the d-pad directions the left stick holds
@@ -156,7 +128,7 @@ index 3f10f22..d9f897d 100644
      // the menu: the game paused at its next frame, the flips in flight done, then the menu until it closes; the
      // game's frame back on both panels, no button left held for the game, the game running again
      const long menu_test = cfg.num("kms.menu_test", 0);  // (tests: the menu opens 3 s in, on page menu_test - 1)
-@@ -2529,6 +2582,7 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2535,6 +2586,7 @@ int run_kms(Emu& emu, const Config& cfg) {
          dp.show_game();
          dp.icon_plane_menu(false);
          keys = 0;
@@ -164,7 +136,7 @@ index 3f10f22..d9f897d 100644
          hot = false;
          home_down = false;
          menu_down = false;
-@@ -2548,6 +2602,38 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2554,6 +2606,42 @@ int run_kms(Emu& emu, const Config& cfg) {
          }
          pcv.notify_all();
      };
@@ -197,13 +169,17 @@ index 3f10f22..d9f897d 100644
 +            // held: the game hears a blow on the mic (the menu's Blow, mic on or off) until it's let go, as
 +            // SuperDrastic's blow key (a minute at most)
 +            case PAD_BLOW: mh.emu->mic().blow(down ? 60000 : 0); break;
++            case PAD_OCR:  // OCR lookup (on release, like menu): opens the OCR page; press L3/B again to return
++                if (down) menu_down = true;
++                else if (menu_down) { menu_down = false; if (menu_on) open_menu(5); }
++                break;
 +            default: break;
 +        }
 +    };
      std::vector<pollfd> pfd;
      long shown_mark = 0, made_mark = 0, drop_mark = 0, rep_mark = 0;
      long long since = now_us();
-@@ -2667,10 +2753,13 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2673,10 +2761,13 @@ int run_kms(Emu& emu, const Config& cfg) {
                              stick_keys = (stick_keys & ~(KeyUp | KeyDown)) | (x.value < -t ? KeyUp : x.value > t ? KeyDown : 0);
                          continue;
                      }
@@ -221,7 +197,7 @@ index 3f10f22..d9f897d 100644
                      // the lid (a shut lid when the game started counts from the next close: its first event is the open)
                      if (x.type == EV_SW && x.code == SW_LID) {
                          in_lid = x.value != 0;
-@@ -2678,7 +2767,7 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2684,20 +2775,13 @@ int run_kms(Emu& emu, const Config& cfg) {
                      }
                      if (x.type != EV_KEY || x.value == 2) continue;
                      if (home_down && x.value && x.code != BTN_Z) home_used = true;  // HOME + something: not HOME alone
@@ -230,7 +206,20 @@ index 3f10f22..d9f897d 100644
                          if (x.value) { home_down = true; home_used = false; continue; }
                          if (home_down && !home_used && menu_on) open_menu(0);
                          home_down = false;
-@@ -2693,20 +2782,6 @@ int run_kms(Emu& emu, const Config& cfg) {
+                         continue;
+                     }
+                     if (hot && x.value && !is_hotkey(x.code)) hot_used = true;  // F + something: not F alone
+-                    if (x.code == BTN_THUMBL) {  // L3 (left stick press): OCR lookup. RG DS Plus has no R3; menu is the Anbernic/logo (F) or HOME.
+-                        if (ocr_button_on()) {
+-                            if (x.value) ocr_down = true;
+-                            else if (ocr_down) { ocr_down = false; if (menu_on) open_menu(5); }
+-                        } else ocr_down = false;
+-                        continue;
+-                    }
+                     if (menu_on && is_menu_button(x.code)) {  // (opens on release: nothing of it reaches the game)
+                         if (x.value) menu_down = true;
+                         else if (menu_down) {
+@@ -2706,20 +2790,6 @@ int run_kms(Emu& emu, const Config& cfg) {
                          }
                          continue;
                      }
@@ -251,7 +240,7 @@ index 3f10f22..d9f897d 100644
                      if (is_hotkey(x.code)) {
                          // F pressed and let go on its own opens the menu, as SuperDrastic's does; F + a button is a
                          // hotkey and opens nothing
-@@ -2718,16 +2793,18 @@ int run_kms(Emu& emu, const Config& cfg) {
+@@ -2731,16 +2801,18 @@ int run_kms(Emu& emu, const Config& cfg) {
                          continue;
                      }
                      if (x.code == KEY_ESC && x.value) g_quit = true;
@@ -279,10 +268,10 @@ index 3f10f22..d9f897d 100644
              }
          }
 diff --git a/bananads/src/menu.c b/bananads/src/menu.c
-index ff2ec94..d233fd1 100644
+index 2454b11..b3642b8 100644
 --- a/bananads/src/menu.c
 +++ b/bananads/src/menu.c
-@@ -748,7 +748,7 @@ static void draw_top(void) {
+@@ -781,7 +781,7 @@ static void draw_top(void) {
              y += S(16);
              text(c, &F_MED, "BUTTONS", L, y, S(14), C_TEALTXT, 0, 0);
              y += S(28);
@@ -291,7 +280,7 @@ index ff2ec94..d233fd1 100644
                                                     { "F + L", "load slot 1" }, { "F + START", "save your spot and quit" } };
              for (int i = 0; i < 4 && y + S(24) <= y1 - S(12); i++, y += S(30)) {
                  float kw = text_w(&F_MED, keys[i][0], S(15), 99) + S(14);
-@@ -898,7 +898,7 @@ static void draw_bottom(void) {
+@@ -933,7 +933,7 @@ static void draw_bottom(void) {
              mq_pick = sel; text(c, &F_MED, tile_label[i], x + tw / 2.0f, cy + S(60), S(20), fg, tw - S(16), 1); mq_pick = 0;
              char h[64] = "";
              switch (i) {
@@ -300,6 +289,3 @@ index ff2ec94..d233fd1 100644
              case 1: snprintf(h, sizeof h, "%d slots", NSLOT); break;
              case 2: if (nb >= 0) snprintf(h, sizeof h, "last: slot %d", nb + 1); else snprintf(h, sizeof h, "no saves yet"); break;
              case 3: snprintf(h, sizeof h, H.opt_count && H.opt_count(H.ctx) ? "volume, shader, effects" : "volume, brightness"); break;
--- 
-2.56.0
-
