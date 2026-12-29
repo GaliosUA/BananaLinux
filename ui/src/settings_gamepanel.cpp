@@ -1811,30 +1811,25 @@ namespace banana
 		gOcrWordRects.clear();
 		gOcrCloseRect = OcrRect{ 544, 10, 80, 36, -1 };
 		gOcrSendRect = OcrRect{ 428, 432, 194, 36, -1 };
-		gOcrMatchPrevRect = OcrRect{ 512, 252, 36, 30, -1 };
-		gOcrMatchNextRect = OcrRect{ 584, 252, 36, 30, -1 };
+		gOcrMatchPrevRect = OcrRect{ 500, 252, 36, 30, -1 };
+		gOcrMatchNextRect = OcrRect{ 586, 252, 36, 30, -1 };
 		text("OCR lookup", true, 24, 18, 14, p.ink);
 		box("slot", false, gOcrCloseRect.x, gOcrCloseRect.y, gOcrCloseRect.w, gOcrCloseRect.h);
 		{
 			float tw = text("Close", true, 17, 0, 0, p.ink, false, 0, true);
 			text("Close", true, 17, gOcrCloseRect.x + (gOcrCloseRect.w - tw) / 2, gOcrCloseRect.y + 8, p.ink);
 		}
-		if (gOcrState == 1 && !gOcrSentence.empty())
-		{
-			box("slot", false, 18, 56, 604, 36);
-			text(fit(gOcrSentence, true, 17, 584), true, 17, 28, 65, p.ink);
-		}
 		if (gOcrState == 0)
 		{
-			text("Reading screen...", true, 20, 18, 110, p.ink);
+			text("Reading screen...", true, 20, 18, 70, p.ink);
 		}
 		else if (gOcrState == 2)
 		{
-			wrapped(gOcrFail, 17, 18, 110, 604, 6, p.muted);
+			wrapped(gOcrFail, 17, 18, 70, 604, 6, p.muted);
 		}
 		else
 		{
-			float x = 18, y = 104;
+			float x = 18, y = 64;
 			for (int i = 0; i < (int)gOcrWords.size() && y < 240; i++)
 			{
 				float tw = text(gOcrWords[i], false, 18, 0, 0, p.ink, false, 0, true);
@@ -1859,7 +1854,9 @@ namespace banana
 				text("<", true, 18, gOcrMatchPrevRect.x + 11, gOcrMatchPrevRect.y + 5, p.ink);
 				text(">", true, 18, gOcrMatchNextRect.x + 11, gOcrMatchNextRect.y + 5, p.ink);
 				float tw = text(ind, false, 16, 0, 0, p.muted, false, 0, true);
-				text(ind, false, 16, 552 - tw / 2, 259, p.muted);
+				float gapL = (float)(gOcrMatchPrevRect.x + gOcrMatchPrevRect.w);
+				float gapR = (float)gOcrMatchNextRect.x;
+				text(ind, false, 16, gapL + (gapR - gapL - tw) / 2, 259, p.muted);
 			}
 			if (gOcrHead.empty()) text("No dictionary match.", false, 19, 18, 292, p.muted);
 			float gy = 292;
