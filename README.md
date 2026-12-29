@@ -274,7 +274,7 @@ Both put each DS screen on its own display and include an in-game menu for save 
 | Microphone | A "blow" key | The real microphone |
 | Extras | Shaders, save slots with both screens as their picture | Cheats for 4,000+ games, fast-forward (R2), FPS counter, screenshots (F + L2), save slots with both screens as their picture |
 
-Press F for the in-game menu; the Anbernic button also opens it. In DS games, both emulators: F + R saves a state and F + L loads it, L2 (or F + SELECT) swaps the two screens, R2 fast-forwards and L3 blows on the mic (Settings › Nintendo DS › Buttons changes L2, R2, L3 and R3). More in [docs/EMULATORS.md](docs/EMULATORS.md), the contract between the menu and any emulator.
+Press F for the in-game menu; the Anbernic button also opens it. In DS games, both emulators: F + R saves a state and F + L loads it, L2 (or F + SELECT) swaps the two screens, R2 fast-forwards and L3 opens OCR (Settings › Nintendo DS › Buttons changes L2, R2, L3 and R3). More in [docs/EMULATORS.md](docs/EMULATORS.md), the contract between the menu and any emulator.
 
 <a id="and-the-rest"></a>
 <img src="docs/img/readme/h-systems.png" width="100%" alt="">

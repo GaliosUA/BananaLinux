@@ -16,7 +16,7 @@ S=${NDS_BUTTONS_SETTINGS:-/data/banana/settings.conf}   # (the variable: tests)
 get() {
     v=$(sed -n "/^ *nds_btn_$1 *= */{s///;s/ *\$//;h};\${x;p}" $S 2>/dev/null)
     case $v in a|b|x|y|l|r|start|select|swap|save|load|ff|blow|ocr|menu|none) echo "$v"; return ;; esac
-    case $1 in l2) echo swap ;; r2) echo ff ;; l3) echo blow ;; *) echo none ;; esac
+    case $1 in l2) echo swap ;; r2) echo ff ;; l3) echo ocr ;; *) echo none ;; esac
 }
 val() { sed -n "/^ *$1 *= */{s///;s/ *\$//;h};\${x;p}" $S 2>/dev/null; }
 swapab() { [ "$(val nds_swap_ab)" = on ] && echo on || echo off; }

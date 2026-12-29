@@ -83,11 +83,12 @@ check "$(hires) $(ls -A config | grep -c settings)" "1 0" "a value other than 0 
 echo "nds-buttons: DraStic's L2, R2, L3, R3 from Settings > Nintendo DS > Buttons (#151, replaces #113/#77's fixed move)"
 IMG=$R/buildroot/board/rgds/drastic.cfg
 keys() { grep -E "^controls_$1\[CONTROL_INDEX_(FAST_FORWARD|SAVE_STATE|LOAD_STATE|FAKE_MICROPHONE|MENU)\]" "${2:-config/drastic.cfg}" | sed 's/.*_INDEX_//; s/\] = /=/' | tr '\n' ' '; }
-check "$(keys a "$IMG")" "MENU=65535 SAVE_STATE=1054 LOAD_STATE=1055 FAST_FORWARD=1031 FAKE_MICROPHONE=1035 " "the image's controls_a: F+R save, F+L load, R2 fast forward, L3 blow, L3 not the menu"
+check "$(keys a "$IMG")" "MENU=65535 SAVE_STATE=1054 LOAD_STATE=1055 FAST_FORWARD=1031 FAKE_MICROPHONE=65535 " "the image's controls_a: F+R save, F+L load, R2 fast forward, L3 OCR, no microphone or menu on L3"
 check "$(grep -c '^controls_a.* = 1036$' "$IMG")" "0" "nothing on R3 in the image's set a"
 # a card from before (0.5.0.1: fast forward R3, save R2, load L2, the menu on L3) with the defaults: the image's set a
 sed -e 's/^\(controls_a\[CONTROL_INDEX_SAVE_STATE\]\) = .*/\1 = 1031/' -e 's/^\(controls_a\[CONTROL_INDEX_LOAD_STATE\]\) = .*/\1 = 1030/' \
-    -e 's/^\(controls_a\[CONTROL_INDEX_FAST_FORWARD\]\) = .*/\1 = 1036/' -e 's/^\(controls_a\[CONTROL_INDEX_MENU\]\) = .*/\1 = 1035/' "$IMG" > config/drastic.cfg
+    -e 's/^\(controls_a\[CONTROL_INDEX_FAST_FORWARD\]\) = .*/\1 = 1036/' -e 's/^\(controls_a\[CONTROL_INDEX_MENU\]\) = .*/\1 = 1035/' \
+    -e 's/^\(controls_a\[CONTROL_INDEX_FAKE_MICROPHONE\]\) = .*/\1 = 1035/' "$IMG" > config/drastic.cfg
 : > "$T/settings.conf"
 sw=$(NDS_BUTTONS_SETTINGS=$T/settings.conf sh "$L/nds-buttons" drastic config/drastic.cfg)
 check "$(keys a)" "$(keys a "$IMG")" "an old card's set a becomes the image's"
@@ -402,10 +403,11 @@ cp "$T/btn/drastic.cfg" "$T/btn/free.cfg"; NDS_BUTTONS_SETTINGS=$T/btn/settings.
 cmp -s "$T/btn/drastic.cfg" "$T/btn/free.cfg" && check same differs "(the test itself: these buttons change drastic.cfg)"
 ( trap "" XFSZ; ulimit -f 4; NDS_BUTTONS_SETTINGS=$T/btn/settings.conf sh "$L/nds-buttons" drastic "$T/btn/drastic.cfg" > /dev/null 2>&1 )
 check "$(wc -c < "$T/btn/drastic.cfg" | tr -d ' ')" "$want" "nds-buttons: drastic.cfg not cut short on a full card"
-mkdir -p "$T/reset"; head -c 4000 /dev/zero | tr '\0' '#' | fold -w 79 > "$T/reset/settings.conf"; printf '\nnds_btn_r2 = save\n' >> "$T/reset/settings.conf"
+mkdir -p "$T/reset"; head -c 4000 /dev/zero | tr '\0' '#' | fold -w 79 > "$T/reset/settings.conf"; printf '\nnds_btn_r2 = save\nnds_btn_l3 = blow\n' >> "$T/reset/settings.conf"
 want=$(wc -c < "$T/reset/settings.conf" | tr -d ' ')
 cp "$T/reset/settings.conf" "$T/reset/free.conf"; NDS_RESET_SETTINGS=$T/reset/free.conf sh "$L/nds-reset" ds-buttons > /dev/null 2>&1
 grep -q '^nds_btn_r2 = ff$' "$T/reset/free.conf" || check same differs "(the test itself: ds-buttons resets R2)"
+grep -q '^nds_btn_l3 = ocr$' "$T/reset/free.conf" || check same differs "(the test itself: ds-buttons resets L3)"
 ( trap "" XFSZ; ulimit -f 4; NDS_RESET_SETTINGS=$T/reset/settings.conf sh "$L/nds-reset" ds-buttons > /dev/null 2>&1 )
 check "$(wc -c < "$T/reset/settings.conf" | tr -d ' ')" "$want" "nds-reset ds-buttons: settings.conf not cut short on a full card"
 cp "$R/buildroot/board/rgds/drastic.cfg" "$T/reset/def.cfg"; sed 's/^\(controls_a\[[^]]*\] = \).*/\165535/' "$T/reset/def.cfg" > "$T/reset/drastic.cfg"
