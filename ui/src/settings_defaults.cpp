@@ -122,7 +122,7 @@ namespace banana
 			{ "nds_emulator", "superdrastic", ENUM, NDS, 0, 0, true },
 			{ "nds_btn_l2", "swap", ENUM, NDS_BTN, 0, 0, true },
 			{ "nds_btn_r2", "ff", ENUM, NDS_BTN, 0, 0, true },
-			{ "nds_btn_l3", "ocr", ENUM, NDS_BTN, 0, 0, true },
+			{ "nds_btn_l3", "blow", ENUM, NDS_BTN, 0, 0, true },
 			{ "nds_btn_r3", "none", ENUM, NDS_BTN, 0, 0, true },
 			{ "nds_swap_ab", "off", ENUM, ON_OFF, 0, 0, true },
 			{ "nds_swap_xy", "off", ENUM, ON_OFF, 0, 0, true },	// (#343: a card from before, nds_swap_ab's)
