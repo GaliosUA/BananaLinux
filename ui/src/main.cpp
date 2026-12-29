@@ -3456,6 +3456,7 @@ int main(int argc, char** argv)
 		pid_t ocrPid = -1;
 		bool ocrRaTried = false, ocrRaPaused = false, ocrShotPending = false;
 		long long ocrShotAt = 0, ocrShotSize = -1;
+		std::string ocrShotSeen;
 		std::string ocrHelpBuf;
 		auto ocrKillHelper = [&]()
 		{
@@ -3466,8 +3467,10 @@ int main(int argc, char** argv)
 		auto ocrStartRa = [&]()
 		{
 			settingsView.ocrBegin();
-			if (!pipeWrite(cmdFd, "PAUSE_TOGGLE\n", 13)) logf("game panel: the command pipe is full or closed");
-			ocrRaPaused = true;
+			ocrShotSeen.clear();
+			if (DIR* d = opendir("/data/screenshots")) { while (struct dirent* e = readdir(d)) { ocrShotSeen += e->d_name; ocrShotSeen += "\n"; } closedir(d); }
+			// screenshot first (captures the current frame), pause when it lands; the temp PNG is
+			// unlinked once the helper has it open
 			if (!pipeWrite(cmdFd, "SCREENSHOT\n", 11)) logf("game panel: the command pipe is full or closed");
 			ocrShotAt = (long long)nowMs(); ocrShotPending = true; ocrShotSize = -1;
 			logf("game panel: OCR via screenshot (RetroArch)");
@@ -3622,10 +3625,11 @@ int main(int argc, char** argv)
 						{
 							std::string name = e->d_name;
 							if (name.size() < 4 || name.substr(name.size() - 4) != ".png") continue;
+							if (ocrShotSeen.find(name) != std::string::npos) continue;	// old screenshot (don't OCR the previous prompt)
 							struct stat st;
 							std::string path = "/data/screenshots/" + name;
 							if (stat(path.c_str(), &st) != 0) continue;
-							if ((long long)st.st_mtime * 1000 >= ocrShotAt - 2000 && (long long)st.st_mtime > shotMtime)
+							if ((long long)st.st_mtime > shotMtime)
 							{ shotMtime = st.st_mtime; shot = path; shotSize = st.st_size; }
 						}
 						closedir(d);
@@ -3643,6 +3647,7 @@ int main(int argc, char** argv)
 					else if (shotSize == ocrShotSize && shotSize > 0)
 					{
 						ocrShotPending = false;
+						if (!ocrRaPaused) { if (!pipeWrite(cmdFd, "PAUSE_TOGGLE\n", 13)) logf("game panel: the command pipe is full or closed"); ocrRaPaused = true; }
 						int inPipe[2] = { -1, -1 }, outPipe[2] = { -1, -1 };
 						if (pipe2(inPipe, O_CLOEXEC) == 0 && pipe2(outPipe, O_CLOEXEC) == 0)
 						{
@@ -3667,12 +3672,14 @@ int main(int argc, char** argv)
 								ocrHelpIn = inPipe[1]; ocrHelpOut = outPipe[0];
 								int fl = fcntl(ocrHelpOut, F_GETFL, 0);
 								if (fl >= 0) fcntl(ocrHelpOut, F_SETFL, fl | O_NONBLOCK);
+								std::remove(shot.c_str());	// temp screenshot: helper opened it; no leftovers
 								logf("game panel: banana-ocr on %s", shot.c_str());
 							}
 							else { ::close(inPipe[0]); ::close(inPipe[1]); ::close(outPipe[0]); ::close(outPipe[1]); }
 						}
 						if (ocrHelpOut < 0)
 						{
+							std::remove(shot.c_str());
 							std::lock_guard<std::mutex> l(worker.uiLock);
 							settingsView.ocrFeed("OCRFAIL\tbanana-ocr helper missing");
 						}
