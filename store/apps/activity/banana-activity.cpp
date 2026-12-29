@@ -653,7 +653,7 @@ struct CjkFont {
 	{
 		if (tried) return ok;
 		tried = true;
-		FILE *f = fopen((gAssets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf").c_str(), "rb");
+		FILE *f = fopen((gAssets + "/fonts/fusion-pixel-12px-proportional-ja.ttf").c_str(), "rb");
 		if (!f) return false;
 		unsigned char buf[65536];
 		size_t n;

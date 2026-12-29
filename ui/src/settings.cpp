@@ -5730,7 +5730,7 @@ namespace banana
 			// names in any script: the CJK pixel font (only when no language has it already: replacing the fallback
 			// font deadlocks, see change())
 			cjkLoaded = true;
-			if (auto f = rnds::Font::load(assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")) rnds::setFallbackFont(f, 12, s);
+			if (auto f = rnds::Font::load(assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf")) rnds::setFallbackFont(f, 12, s);
 		}
 		page = CREDITS;
 	}
@@ -6699,7 +6699,7 @@ namespace banana
 		// than English it is read already, and setFallbackFont must not replace it: its old font's destructor waits on
 		// the lock setFallbackFont holds): the list and the question show each language's own words
 		cjkLoaded = true;
-		if (auto f = rnds::Font::load(assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")) rnds::setFallbackFont(f, 12, s);
+		if (auto f = rnds::Font::load(assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf")) rnds::setFallbackFont(f, 12, s);
 	}
 
 	void Settings::openLangPick(bool setup)

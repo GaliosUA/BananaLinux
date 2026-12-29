@@ -52,7 +52,7 @@ static void renderAll(const Ctx& c, int w, int h, const std::string& look, bool 
 {
 	SoftBackend be(w, h);
 	// (the menu's fallback font for what Pixelify has no glyph for, as banana-ui sets it)
-	if (auto f = rnds::Font::load(c.assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")) rnds::setFallbackFont(f, 12, h / 480.0f);
+	if (auto f = rnds::Font::load(c.assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf")) rnds::setFallbackFont(f, 12, h / 480.0f);
 	Pages pg(&be, 1, w, h, c.assets, light);
 	setTopRight(pg, w, h);
 	std::string pre = c.out + "/" + std::to_string(w) + "x" + std::to_string(h) + "-" + look + "-";

@@ -2819,7 +2819,7 @@ int main(int argc, char** argv)
 	auto cjkFont = [&](float scale)
 	{
 		if (!lang::active()) return;
-		auto f = rnds::Font::load(o.assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf");
+		auto f = rnds::Font::load(o.assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf");
 		if (f) rnds::setFallbackFont(f, 12, scale);
 		else logf("language: no CJK font in %s/fonts", o.assets.c_str());
 	};
@@ -2857,7 +2857,7 @@ int main(int argc, char** argv)
 		cjkFont(o.h / 480.0f);
 		// (the language names in their own script, as on the device: the setup's Language slide, the Language row)
 		if (!lang::active() && lang::available(langDir).size() > 1)
-			if (auto f = rnds::Font::load(o.assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")) rnds::setFallbackFont(f, 12, o.h / 480.0f);
+			if (auto f = rnds::Font::load(o.assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf")) rnds::setFallbackFont(f, 12, o.h / 480.0f);
 		lib.scan();
 		return runHeadless(o, lib, variant, settings["theme"]);
 	}
@@ -2948,7 +2948,7 @@ int main(int argc, char** argv)
 	if (!lang::active() && lang::available(langDir).size() > 1)
 	{
 		const float sc = disp.height() / 480.0f;
-		const std::string path = o.assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf";
+		const std::string path = o.assets + "/fonts/fusion-pixel-12px-proportional-ja.ttf";
 		// (the first-time setup's first slide is Language: read before it, not beside it)
 		if (Settings::setupNeeded(o.data) || access((o.data + "/setup-step").c_str(), F_OK) == 0)
 		{

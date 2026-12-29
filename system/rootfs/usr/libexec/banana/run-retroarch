@@ -216,7 +216,7 @@ fi
 # of 12 px: 24 on the RG DS's 480 lines, 36 on the Plus's 768). Only over the default font or the one Banana set;
 # English: back to the default.
 F=/data/retroarch/.banana-font
-CJK=/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf
+CJK=/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-ja.ttf
 font=$(sed -n 's/^video_font_path = "\(.*\)"/\1/p' $CFG | tail -n 1)
 if [ -z "$font" ] || [ "$font" = "$(cat $F 2>/dev/null)" ]; then
     if [ $want != 0 ] && [ -f $CJK ]; then
