@@ -163,8 +163,12 @@ if [ -n "$s" ]; then echo "run-bananads: ${1##*/} has its own shader: $s" >&2; e
 else s=$(sed -n '/^ *kms.shader *= */{s///;h};${x;p}' $C 2>/dev/null); fi
 # a shader of your own (banana/shaders/<name>.frag, listed in Settings as "<name> (card)"): its folder instead
 [ -n "$s" ] && [ -f "/data/banana/shaders/$s.frag" ] && export DSFLIP_SHADER_DIR=/data/banana/shaders
-# the 3D always through the Gengis Engine (SuperDrastic's rasterizer), as SuperDrastic does
-export BANANADS_RENDER_RENDERER=gengis
+# the game's own renderer (its page), for this run; else the 3D always through the Gengis Engine (SuperDrastic's rasterizer)
+pr=$(/usr/libexec/banana/nds-game-option nds-per-game-soft.conf "$1")
+case $pr in
+soft) echo "run-bananads: ${1##*/} has its own renderer: soft" >&2; export BANANADS_RENDER_RENDERER=soft ;;
+*) export BANANADS_RENDER_RENDERER=gengis ;;
+esac
 # Settings > Nintendo DS > Quick resume (settings.conf's quick_resume): off, a quit ends the game and the next start
 # is from its title (no resume state written or loaded); bananad's SIGUSR1 (Power off after sleeping) still writes one,
 # loaded at the boot after it
