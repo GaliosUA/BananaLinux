@@ -19,8 +19,9 @@ setting() {
     [ -n "$v" ] || v=$(sed -n "/^ *$1 *= */{s///;h};\${x;p}" /etc/banana/settings.conf 2>/dev/null)
     printf '%s' "$v"
 }
-# Japanese OCR / AnkiConnect (Settings > System > Japanese OCR)
-[ -d /usr/share/superdrastic/ocr ] && export BANANADS_OCR_DIR=${BANANADS_OCR_DIR:-/usr/share/superdrastic/ocr}
+# Japanese OCR / AnkiConnect (Settings > System > Japanese OCR). No OCR dir is
+# exported: the frontend tries /data/banana/ocr before the safir package's
+# /usr/share/superdrastic/ocr, and exporting the latter shadowed /data updates.
 _ocr_srv=$(setting ocr_anki_server); [ -n "$_ocr_srv" ] && export BANANADS_ANKI_SERVER=${BANANADS_ANKI_SERVER:-$_ocr_srv}
 _ocr_dict=$(setting ocr_dictionary); [ -n "$_ocr_dict" ] && export BANANADS_OCR_DICT=${BANANADS_OCR_DICT:-$_ocr_dict}
 [ -f $L/bananads.log ] && mv -f $L/bananads.log $L/bananads.1.log

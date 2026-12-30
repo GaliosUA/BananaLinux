@@ -117,8 +117,11 @@ if [ -n "$u" ] && [ "$(ra_cfg cheevos_enable)" != false ]; then
     [ "$(ra_cfg cheevos_hardcore_mode_enable)" = true ] && export BANANAFRONT_RA_HARDCORE=1
 fi
 export BANANAFRONT_DATA=/data/bananafront
-# OCR model, spotter and dictionary: the safir package installs the same files for SuperDrastic
-[ -d /usr/share/superdrastic/ocr ] && export BANANAFRONT_OCR_DIR=${BANANAFRONT_OCR_DIR:-/usr/share/superdrastic/ocr}
+# OCR model, spotter and dictionary: no OCR dir is exported here. The frontend
+# tries $BANANAFRONT_OCR_DIR when it is set, then /data/banana/ocr, then the safir
+# package's /usr/share/superdrastic/ocr, so a hand-dropped /data update wins.
+# Exporting the package path (as this did until now) made it candidate one and
+# silently shadowed /data/banana/ocr for the English dictionary.
 # Japanese OCR settings (Settings > System > Japanese OCR): AnkiConnect server and dictionary
 _ocr_srv=$(setting ocr_anki_server); [ -n "$_ocr_srv" ] && export BANANAFRONT_ANKI_SERVER=${BANANAFRONT_ANKI_SERVER:-$_ocr_srv}
 _ocr_dict=$(setting ocr_dictionary); [ -n "$_ocr_dict" ] && export BANANAFRONT_OCR_DICT=${BANANAFRONT_OCR_DICT:-$_ocr_dict}
