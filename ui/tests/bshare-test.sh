@@ -143,6 +143,9 @@ b2.close(); a.close()
 kept = os.path.exists(T + "/data/banana/received/retry.blob")
 check(r2.startswith("HTTP/1.1 409"), "a retry during that cleanup: 409, the file still busy (%s)" % r2[:15])
 check(not (r2.startswith("HTTP/1.1 200") and not kept), "no 200 for a file that isn't on the card")
+for _ in range(200):
+    if not glob.glob(T + "/data/banana/received/.retry.blob.*.part"): break
+    time.sleep(0.05)
 s4, _ = post("upload?sessionId=%s&fileId=r1&token=%s" % (j["sessionId"], j["files"]["r1"]), raw=data)
 check(s4 == 200 and open(T + "/data/banana/received/retry.blob", "rb").read() == data, "the retry after it: 200, the file whole (%d)" % s4)
 st = open(T + "/run/bshare-receive").read()
