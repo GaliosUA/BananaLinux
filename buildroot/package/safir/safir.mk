@@ -8,7 +8,7 @@
 # lookup was built against, plus our local feature work (kotonohate dict
 # toggle, pitch accent) as one commit on top. Deliberately not rebased onto
 # upstream's newer main.
-SAFIR_VERSION = a92ea0dbc91e078bec3cbd8578a7e461c36301a3
+SAFIR_VERSION = 82adff1e6cecba0f9ec02b3b9144f6ed0ffce319
 SAFIR_SITE = https://github.com/GaliosUA/safir.git
 SAFIR_SITE_METHOD = git
 SAFIR_LICENSE = GPL-3.0
@@ -32,9 +32,9 @@ SAFIR_SPOT_SHA256 = e129d41adfa02c658a7d13d6f98064e6ab6ce9a2bc8c7a56da700a21357b
 SAFIR_JMDICT_URL = https://github.com/yomidevs/jmdict-yomitan/releases/download/2026-11-05/JMdict_english.zip
 SAFIR_JMDICT_SHA256 = bb27b6b1e86ad86abf658dee09aeabe169674feb94213cbf112db23f6baa2ea7
 # Kotonohate (friedrich-de/kotonohate): bump tag + hashes together when a newer release is taken
-SAFIR_KOTONOHATE_TAG = 2026.12.27
+SAFIR_KOTONOHATE_TAG = 2026.12.30
 SAFIR_KOTO_EN_URL = https://github.com/friedrich-de/kotonohate/releases/download/$(SAFIR_KOTONOHATE_TAG)/terms-en.zip
-SAFIR_KOTO_EN_SHA256 = 9e2ac26172729ca4e697b103544e4644c83bd0059af34981a6e00a77d209bde4
+SAFIR_KOTO_EN_SHA256 = 191a6e722c7a6495eb6afec71982b6a3116be654f494ad070b86e9f8e5106a0d
 
 define SAFIR_DOWNLOAD_ASSETS
 	mkdir -p $(@D)/assets-dl
