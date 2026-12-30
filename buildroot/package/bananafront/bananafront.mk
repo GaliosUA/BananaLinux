@@ -10,7 +10,7 @@
 # the BananaFront commit 0.5.1.1 was tested with: e6b8e47 (per-system Buttons + Swap A/B and X/Y + stick as d-pad, #151/#142; F hotkeys always on; on 654b40e: no shader = sharp CPU-nearest scaling, fast-forward with a shader at full speed; on 3f9a552: archives zlib cannot open unpacked with 7zz, KAN-146; on top of 47c7b85, F menu only as a tap, and e6cfc20, the GPU clock floor while a shader runs, KAN-144))
 # Our fork's OCR branch (GaliosUA/BananaFront feature/ocr-lookup) adds the OCR lookup
 # (Safir VOCR + Kotonohate dictionary), its command-pipe hook, and AnkiConnect send.
-BANANAFRONT_VERSION = 87191c83b7c289651c36b6228608cad7294d8eb5
+BANANAFRONT_VERSION = f771828ed2f8f03f1467bece082b6c03050e5b22
 BANANAFRONT_SITE = $(call github,GaliosUA,BananaFront,$(BANANAFRONT_VERSION))
 BANANAFRONT_LICENSE = GPL-3.0+, MIT (libretro.h, rcheevos, bcomp), public domain/MIT (stb)
 BANANAFRONT_LICENSE_FILES = LICENSE src/third_party/rcheevos/LICENSE
