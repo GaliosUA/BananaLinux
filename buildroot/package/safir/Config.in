@@ -2,7 +2,7 @@ config BR2_PACKAGE_SAFIR
 	bool "safir"
 	depends on BR2_TOOLCHAIN_USES_GLIBC
 	help
-	  Safir OCR engine (VOCR) with the Kotonohate/JMdict dictionary,
+	  Safir OCR engine (VOCR) with the Kotonohate English dictionary,
 	  built by SuperDrastic's and BananaFront's OCR lookup; the model,
 	  spotter and packed dictionary install to /usr/share/superdrastic/ocr.
 	  Our fork of Zureteiru/safir at the v0.31 base the lookup was
