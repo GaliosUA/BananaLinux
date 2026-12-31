@@ -1764,6 +1764,7 @@ namespace banana
 		if (t.empty()) return;
 		if (t[0] == "OCRBEGIN")
 		{
+			ocrBegin();
 			gOcrState = 1;
 			gOcrSentence = t.size() > 1 ? t[1] : "";
 			gOcrWords.clear();
@@ -1783,6 +1784,7 @@ namespace banana
 		}
 		else if (t[0] == "OCRFAIL")
 		{
+			ocrBegin();
 			gOcrState = 2;
 			gOcrFail = t.size() > 1 ? t[1] : "OCR failed";
 		}
