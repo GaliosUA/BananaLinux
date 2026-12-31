@@ -8,7 +8,7 @@ import unittest
 import zlib
 
 g = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'tools/banana-gpt.py'))
-END = 1736743
+END = 1212455
 FIRST = 18765
 
 
@@ -30,8 +30,8 @@ class Card(unittest.TestCase):
         self.f.truncate((END + 1) * 512)
         self.put(0, bytes(450) + b'\xee' + bytes(3) + struct.pack('<II', 1, END) + bytes(48) + b'\x55\xaa')
         self.entries = bytearray(16384)
-        for i, (name, start, end) in enumerate([('boot', 32768, 163839), ('banana-root-a', 163840, 950271),
-                                                ('banana-root-b', 950272, 1736703)]):
+        for i, (name, start, end) in enumerate([('boot', 32768, 163839), ('banana-root-a', 163840, 688127),
+                                                ('banana-root-b', 688128, 1212415)]):
             struct.pack_into('<16s16sQQQ72s', self.entries, i * 128, g['LINUX' if i else 'BASIC'], name.encode(),
                              start, end, 0 if i else 4, name.encode('utf-16le'))
         self.tables()

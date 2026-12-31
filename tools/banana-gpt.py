@@ -13,7 +13,7 @@ import zlib
 
 S = 512
 BOOT = 32768
-DATA = 1736704
+DATA = 1212416
 BASIC = UUID('EBD0A0A2-B9E5-4433-87C0-68B6B72699C7').bytes_le
 LINUX = UUID('0FC63DAF-8483-4772-8E79-3D69D8477DE4').bytes_le
 # SHA-256 of the whole unlisted area [64,32768), not just RKNS and FIT magic.
@@ -63,8 +63,8 @@ def inspect(f, loader=None):
     for h, array in ((primary, entries), (backup, mirror)):
         require(zlib.crc32(array) == struct.unpack_from('<I', h, 88)[0], 'bad entry CRC at LBA 2 or backup')
     require(entries == mirror, 'GPT arrays disagree')
-    expected = [(BASIC, BOOT, 163839, 4, 'boot'), (LINUX, 163840, 950271, 0, 'banana-root-a'),
-                (LINUX, 950272, DATA - 1, 0, 'banana-root-b')]
+    expected = [(BASIC, BOOT, 163839, 4, 'boot'), (LINUX, 163840, 688127, 0, 'banana-root-a'),
+                (LINUX, 688128, DATA - 1, 0, 'banana-root-b')]
     if any(entries[384:512]):
         data_end = struct.unpack_from('<Q', entries, 384 + 40)[0]
         require(loader is None and DATA <= data_end <= last and last - data_end < 2048, 'unexpected data extent')
