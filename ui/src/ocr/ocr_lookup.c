@@ -216,6 +216,9 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
         return -1;
     }
 
+    /* Join visual line wraps so dictionary lookup sees full words across newlines. */
+    safir_join_wrapped_lines(&res);
+
     int nlines = (int)res.line_count;
     if (nlines > OCR_MAX_LINES) nlines = OCR_MAX_LINES;
     out->n_lines = nlines;
