@@ -10,7 +10,7 @@
 
 # our fork's OCR branch (GaliosUA/SuperDrastic feature/ocr-lookup-bananads, on the pinned fc83091):
 # the OCR lookup screen (Safir VOCR + dictionaries, AnkiConnect send) in BananaDS's menu
-BANANADS_VERSION = 21a8ecce224414dc621e87cef8f48cc20827a29b
+BANANADS_VERSION = 9874c06b61f40c4849e8d8a212766e7d1a0bf2b1
 BANANADS_SITE = https://github.com/GaliosUA/SuperDrastic.git
 BANANADS_SITE_METHOD = git
 BANANADS_SUBDIR = bananads
