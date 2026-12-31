@@ -131,6 +131,9 @@ awk '!/^#/ && NF >= 3 && $2 != "-" { print $2 }' "$HERE/assets/rnds/systems.cfg"
     [ -f "$HERE/assets/rnds/icons/$ic" ] || { echo "FAIL systems.cfg: no icons/$ic"; exit 1; }
 done || fail=1
 grep -q '^rocknixdsbank .* poketool\.png ' "$HERE/assets/rnds/systems.cfg" || { echo "FAIL systems.cfg: Poketool's tile isn't its own logo"; fail=1; }
+# the old zh_hans file name stays as a link to the ja font: Peel 3DS (a Store package, not built here) loads it by that
+# name for Japanese and Chinese text, and without it those labels draw with missing glyphs
+[ "$(readlink -f "$HERE/assets/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")" = "$(readlink -f "$HERE/assets/rnds/fonts/fusion-pixel-12px-proportional-ja.ttf")" ] || { echo "FAIL the CJK font's old zh_hans name: no link to the ja font"; fail=1; }
 # fileops' job on its own thread, as on the handheld (the runs below do it in sync mode): Stop in a file, a move between
 # file systems stopped, quitting in the middle, long names; with ThreadSanitizer where the compiler and kernel have it.
 # And on the cards' own file systems where this machine lets us make them (root, losetup, mkfs.vfat and mkfs.exfat: a
