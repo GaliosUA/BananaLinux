@@ -6,7 +6,7 @@
 
 # Built from source (its build.sh, with Buildroot's GCC instead of clang). It links libdrm only; EGL/GLES (shaders),
 # ALSA, libcurl and zlib are loaded at run time when present.
-SUPERDRASTIC_VERSION = c8f63f0d371d48891311c0b9d94d3fef8b0493a1
+SUPERDRASTIC_VERSION = 76a04d81a35aa5c1781161d04a0e7e2df0b9de76
 SUPERDRASTIC_SITE = https://github.com/GaliosUA/SuperDrastic.git
 SUPERDRASTIC_SITE_METHOD = git
 SUPERDRASTIC_LICENSE = MIT
