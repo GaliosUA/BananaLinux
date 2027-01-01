@@ -158,10 +158,22 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
     if (!g_ready || !g_be) { snprintf(out->error, sizeof(out->error), "ocr not ready: %.120s", ocr_lookup_last_error()); return -1; }
     if (!xrgb || w <= 0 || h <= 0 || w > 4096 || h > 4096) { snprintf(out->error, sizeof(out->error), "bad image"); return -1; }
     /* a panel-sized frame (1024x768 with a border/shader) is several times the game's own
-     * picture: sample it down first, or the prescan/spotter crawls on the handheld's CPU */
-    int k = 1;
-    while (w / k > 640 || h / k > 480) k++;
-    int gw = w / k, gh = h / k;
+     * picture: fit it proportionally into 800x600 before OCR, or the prescan/spotter crawls
+     * on the handheld's CPU. Never upscale. (Integer k-quantization used to turn 1024x768
+     * into 512x384 and drop small VN text.) */
+    enum { OCR_IN_MAX_W = 800, OCR_IN_MAX_H = 600 };
+    int gw = w, gh = h;
+    if (gw > OCR_IN_MAX_W || gh > OCR_IN_MAX_H) {
+        int nw = OCR_IN_MAX_W;
+        int nh = (h * OCR_IN_MAX_W + w / 2) / w;
+        if (nh > OCR_IN_MAX_H) {
+            nh = OCR_IN_MAX_H;
+            nw = (w * OCR_IN_MAX_H + h / 2) / h;
+        }
+        if (nw < 1) nw = 1;
+        if (nh < 1) nh = 1;
+        gw = nw; gh = nh;
+    }
     if (scale <= 0) scale = (gw < 400) ? 2 : 1;
     if (scale > 4) scale = 4;
     out->scale = scale;
@@ -169,12 +181,17 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
     double t0 = now_ms();
     uint8_t *gray = (uint8_t *)malloc((size_t)gw * gh);
     if (!gray) { snprintf(out->error, sizeof(out->error), "oom gray"); return -1; }
+    int xmap[OCR_IN_MAX_W];
+    for (int x = 0; x < gw; x++) xmap[x] = (gw == w) ? x : (int)((long long)x * w / gw);
     for (int y = 0; y < gh; y++) {
-        const uint32_t *row = (const uint32_t *)((const uint8_t *)xrgb + (size_t)(y * k) * stride);
+        int sy = (gh == h) ? y : (int)((long long)y * h / gh);
+        if (sy >= h) sy = h - 1;
+        const uint32_t *row = (const uint32_t *)((const uint8_t *)xrgb + (size_t)sy * stride);
+        uint8_t *dst = gray + (size_t)y * gw;
         for (int x = 0; x < gw; x++) {
-            uint32_t px = row[x * k];
+            uint32_t px = row[xmap[x]];
             uint8_t r = (px >> 16) & 0xff, g = (px >> 8) & 0xff, b = px & 0xff;
-            gray[y*gw + x] = (uint8_t)((r * 30 + g * 59 + b * 11) / 100);
+            dst[x] = (uint8_t)((r * 30 + g * 59 + b * 11) / 100);
         }
     }
     int ow=0, oh=0;
