@@ -1583,7 +1583,7 @@ if [ -x "$HERE/banana-ui" ]; then
     FAKE_SYNC_RESOLVE=fail gs conflict "wifi online; launchpath $ROM; sleep 300; wait 100; press a; sleep 300; wait 100; press b; wait 100"
     has "Not settled" "back from a conflict not settled"; has "game not started: $ROM" "back from a conflict not settled"; hasnt "game starts" "back from a conflict not settled"
     # (a choice runs its course: B does nothing, and the cap ends it, which asks the same)
-    FAKE_SYNC_RESOLVE=hang gs conflict "wifi online; launchpath $ROM; sleep 300; wait 100; press a; wait 100; press b; wait 100; wait 20000; sleep 100; wait 1600; wait 100; press a; wait 100"
+    FAKE_SYNC_RESOLVE=hang gs conflict "wifi online; launchpath $ROM; sleep 300; wait 100; press a; sleep 300; wait 100; press b; wait 100; wait 20000; sleep 100; wait 1600; wait 100; press a; wait 100"
     has "Not settled at the cap" "a choice at the cap"; has "game starts: $ROM" "a choice at the cap"; hasnt "played now" "B during a choice"
     # a save gone or blank here since the last sync, the server's there to take back: asked; A takes it, B plays without
     FAKE_SYNC_SAVES=server gs conflict "wifi online; launchpath $ROM; sleep 300; wait 100; shot g-gone; press a; sleep 300; wait 100"
