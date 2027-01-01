@@ -1793,31 +1793,6 @@ namespace banana
 		gOcrDirty = true;
 	}
 
-	static int ocrMoveVertical(int dir)
-	{
-		if (gOcrSel < 0 || gOcrWordRects.empty()) return -1;
-		const OcrRect* cur = nullptr;
-		for (auto &r : gOcrWordRects) if (r.idx == gOcrSel) { cur = &r; break; }
-		if (!cur) return -1;
-		const float cx = cur->x + cur->w * 0.5f;
-		const float cy = cur->y + cur->h * 0.5f;
-		int best = -1; float bestDist = 1e30f;
-		for (auto &r : gOcrWordRects)
-		{
-			if (r.idx == gOcrSel) continue;
-			const float ry = r.y + r.h * 0.5f;
-			const float dy = ry - cy;
-			if (dir < 0 && dy >= -2.0f) continue;
-			if (dir > 0 && dy <= 2.0f) continue;
-			const float dx = (r.x + r.w * 0.5f) - cx;
-			const float ady = dy < 0 ? -dy : dy;
-			const float adx = dx < 0 ? -dx : dx;
-			const float dist = ady * 10.0f + adx;
-			if (dist < bestDist) { bestDist = dist; best = r.idx; }
-		}
-		return best;
-	}
-
 	Settings::GameAction Settings::ocrPad(int code)
 	{
 		if (!gOcrOpen) return G_NONE;
@@ -1828,8 +1803,28 @@ namespace banana
 		case BTN_DPAD_UP:
 		case BTN_DPAD_DOWN:
 		{
-			int idx = ocrMoveVertical(code == BTN_DPAD_UP ? -1 : 1);
-			if (idx >= 0) { ocrSelReq = idx; return G_OCRSEL; }
+			if (gOcrSel < 0 || gOcrWordRects.empty()) return G_NONE;
+			const OcrRect* cur = nullptr;
+			for (auto &r : gOcrWordRects) if (r.idx == gOcrSel) { cur = &r; break; }
+			if (!cur) return G_NONE;
+			const float cx = cur->x + cur->w * 0.5f;
+			const float cy = cur->y + cur->h * 0.5f;
+			const int dir = (code == BTN_DPAD_UP) ? -1 : 1;
+			int best = -1; float bestDist = 1e30f;
+			for (auto &r : gOcrWordRects)
+			{
+				if (r.idx == gOcrSel) continue;
+				const float ry = r.y + r.h * 0.5f;
+				const float dy = ry - cy;
+				if (dir < 0 && dy >= -2.0f) continue;
+				if (dir > 0 && dy <= 2.0f) continue;
+				const float dx = (r.x + r.w * 0.5f) - cx;
+				const float ady = dy < 0 ? -dy : dy;
+				const float adx = dx < 0 ? -dx : dx;
+				const float dist = ady * 10.0f + adx;
+				if (dist < bestDist) { bestDist = dist; best = r.idx; }
+			}
+			if (best >= 0) { ocrSelReq = best; return G_OCRSEL; }
 			return G_NONE;
 		}
 		case BTN_TL: return G_OCR_MATCH_PREV;
@@ -1838,6 +1833,19 @@ namespace banana
 		case BTN_SOUTH: case BTN_MODE: return G_OCR_CLOSE;
 		default: return G_NONE;
 		}
+	}
+
+	static std::string ocrToUtf8(const std::u32string& u)
+	{
+		std::string o;
+		for (char32_t ch : u)
+		{
+			if (ch < 0x80) o += (char)ch;
+			else if (ch < 0x800) { o += (char)(0xc0 | (ch >> 6)); o += (char)(0x80 | (ch & 0x3f)); }
+			else if (ch < 0x10000) { o += (char)(0xe0 | (ch >> 12)); o += (char)(0x80 | ((ch >> 6) & 0x3f)); o += (char)(0x80 | (ch & 0x3f)); }
+			else { o += (char)(0xf0 | (ch >> 18)); o += (char)(0x80 | ((ch >> 12) & 0x3f)); o += (char)(0x80 | ((ch >> 6) & 0x3f)); o += (char)(0x80 | (ch & 0x3f)); }
+		}
+		return o;
 	}
 
 	void Settings::ocrFrame(const SPal& p)
@@ -1886,7 +1894,7 @@ namespace banana
 						lines = rnds::layoutWrap(rnds::utf8to32(gOcrWords[i]), st, (int)(cw - padX * 2), 6);
 						float maxLW = 0;
 						for (size_t li = 0; li < lines.size(); li++) {
-							float lw = text(toUtf8(lines[li].text), false, fs, 0, 0, p.ink, false, 0, true);
+							float lw = text(ocrToUtf8(lines[li].text), false, fs, 0, 0, p.ink, false, 0, true);
 							if (lw > maxLW) maxLW = lw;
 						}
 						if (maxLW > 0) cw = maxLW + padX * 2;
@@ -1907,7 +1915,7 @@ namespace banana
 				else
 				{
 					for (size_t li = 0; li < lines.size(); li++)
-						text(toUtf8(lines[li].text), false, fs, x + padX, y + padY + li * lineH, on ? p.onPick : p.ink);
+						text(ocrToUtf8(lines[li].text), false, fs, x + padX, y + padY + li * lineH, on ? p.onPick : p.ink);
 				}
 				gOcrWordRects.push_back(OcrRect{ x, y, cw, pillH, i });
 				if (wrappedPill) { x = 18; y += pillH + 8; }
