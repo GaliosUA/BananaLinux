@@ -8,7 +8,7 @@
 # lookup was built against, plus our local feature work (kotonohate dict
 # toggle, pitch accent, dict_packer page split) on top. Deliberately not
 # rebased onto upstream's newer main.
-SAFIR_VERSION = 55cc8a3ebd2987cbd8e6b4e079fa98399090c713
+SAFIR_VERSION = 68c98aba4b3cbe5892a2f8c2575abc91ebc0153c
 SAFIR_SITE = https://github.com/GaliosUA/safir.git
 SAFIR_SITE_METHOD = git
 SAFIR_LICENSE = GPL-3.0
