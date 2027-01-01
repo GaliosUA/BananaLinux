@@ -1088,6 +1088,9 @@ namespace banana
 			add(JO, "gear", "Server address", "AnkiConnect server (host:port) for sending OCR cards.", "", "ocr_anki_server", {}, {}, Item::PAGE);
 			add(JO, "gear", "Dictionary", "Dictionary used for OCR word lookup.", menu, "ocr_dictionary",
 				{ "Kotonohate (EN)", "Kotonohate (JP)", "JMdict" }, { "kotonohate_en", "kotonohate_jp", "jmdict" });
+			add(JO, "gear", "OCR quality", "OCR input resolution. Slower is more accurate for small text; faster is lighter.", menu, "ocr_quality",
+				{ "Slow (1024x768)", "Normal (800x600)", "Fast (640x480)" }, { "slow", "normal", "fast" });
+			items.back().hints = { "Full panel resolution. Best for small text, slowest.", "Good balance for most games (default).", "Fastest. May miss small dialogue text." };
 		}
 		add(S, "gear", "Parental controls", "Only the games you allow, and Settings locked by a PIN.", "", "sys_parental", {}, {}, Item::PAGE);
 		// the Parental controls page (System > Parental controls; settings_parental.cpp)

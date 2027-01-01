@@ -158,17 +158,25 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
     if (!g_ready || !g_be) { snprintf(out->error, sizeof(out->error), "ocr not ready: %.120s", ocr_lookup_last_error()); return -1; }
     if (!xrgb || w <= 0 || h <= 0 || w > 4096 || h > 4096) { snprintf(out->error, sizeof(out->error), "bad image"); return -1; }
     /* a panel-sized frame (1024x768 with a border/shader) is several times the game's own
-     * picture: fit it proportionally into 800x600 before OCR, or the prescan/spotter crawls
-     * on the handheld's CPU. Never upscale. (Integer k-quantization used to turn 1024x768
-     * into 512x384 and drop small VN text.) */
-    enum { OCR_IN_MAX_W = 800, OCR_IN_MAX_H = 600 };
+     * picture: fit it proportionally before OCR, or the prescan/spotter crawls on the
+     * handheld's CPU. Never upscale. (Integer k-quantization used to turn 1024x768 into
+     * 512x384 and drop small VN text.) Quality env: BANANAFRONT_OCR_QUALITY / OCR_QUALITY
+     * = slow(1024x768)|normal(800x600, default)|fast(640x480). */
+    int maxw = 800, maxh = 600;
+    const char *q = getenv("BANANAFRONT_OCR_QUALITY");
+    if (!q || !q[0]) q = getenv("OCR_QUALITY");
+    if (q && q[0]) {
+        if (strcmp(q, "slow") == 0 || strcmp(q, "1024x768") == 0) { maxw = 1024; maxh = 768; }
+        else if (strcmp(q, "fast") == 0 || strcmp(q, "640x480") == 0) { maxw = 640; maxh = 480; }
+        else { maxw = 800; maxh = 600; } /* normal / default */
+    }
     int gw = w, gh = h;
-    if (gw > OCR_IN_MAX_W || gh > OCR_IN_MAX_H) {
-        int nw = OCR_IN_MAX_W;
-        int nh = (h * OCR_IN_MAX_W + w / 2) / w;
-        if (nh > OCR_IN_MAX_H) {
-            nh = OCR_IN_MAX_H;
-            nw = (w * OCR_IN_MAX_H + h / 2) / h;
+    if (gw > maxw || gh > maxh) {
+        int nw = maxw;
+        int nh = (h * maxw + w / 2) / w;
+        if (nh > maxh) {
+            nh = maxh;
+            nw = (w * maxh + h / 2) / h;
         }
         if (nw < 1) nw = 1;
         if (nh < 1) nh = 1;
@@ -181,7 +189,8 @@ int ocr_lookup_run(const uint32_t *xrgb, int w, int h, int stride, int scale, Oc
     double t0 = now_ms();
     uint8_t *gray = (uint8_t *)malloc((size_t)gw * gh);
     if (!gray) { snprintf(out->error, sizeof(out->error), "oom gray"); return -1; }
-    int xmap[OCR_IN_MAX_W];
+    int xmap[1024];
+    if (gw > (int)(sizeof(xmap) / sizeof(xmap[0]))) { free(gray); snprintf(out->error, sizeof(out->error), "ocr too wide"); return -1; }
     for (int x = 0; x < gw; x++) xmap[x] = (gw == w) ? x : (int)((long long)x * w / gw);
     for (int y = 0; y < gh; y++) {
         int sy = (gh == h) ? y : (int)((long long)y * h / gh);

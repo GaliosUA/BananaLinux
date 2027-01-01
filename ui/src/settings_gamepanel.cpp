@@ -1793,13 +1793,45 @@ namespace banana
 		gOcrDirty = true;
 	}
 
+	static int ocrMoveVertical(int dir)
+	{
+		if (gOcrSel < 0 || gOcrWordRects.empty()) return -1;
+		const OcrRect* cur = nullptr;
+		for (auto &r : gOcrWordRects) if (r.idx == gOcrSel) { cur = &r; break; }
+		if (!cur) return -1;
+		const float cx = cur->x + cur->w * 0.5f;
+		const float cy = cur->y + cur->h * 0.5f;
+		int best = -1; float bestDist = 1e30f;
+		for (auto &r : gOcrWordRects)
+		{
+			if (r.idx == gOcrSel) continue;
+			const float ry = r.y + r.h * 0.5f;
+			const float dy = ry - cy;
+			if (dir < 0 && dy >= -2.0f) continue;
+			if (dir > 0 && dy <= 2.0f) continue;
+			const float dx = (r.x + r.w * 0.5f) - cx;
+			const float ady = dy < 0 ? -dy : dy;
+			const float adx = dx < 0 ? -dx : dx;
+			const float dist = ady * 10.0f + adx;
+			if (dist < bestDist) { bestDist = dist; best = r.idx; }
+		}
+		return best;
+	}
+
 	Settings::GameAction Settings::ocrPad(int code)
 	{
 		if (!gOcrOpen) return G_NONE;
 		switch (code)
 		{
-		case BTN_DPAD_LEFT: case BTN_DPAD_UP: return G_OCR_PREV;
-		case BTN_DPAD_RIGHT: case BTN_DPAD_DOWN: return G_OCR_NEXT;
+		case BTN_DPAD_LEFT: return G_OCR_PREV;
+		case BTN_DPAD_RIGHT: return G_OCR_NEXT;
+		case BTN_DPAD_UP:
+		case BTN_DPAD_DOWN:
+		{
+			int idx = ocrMoveVertical(code == BTN_DPAD_UP ? -1 : 1);
+			if (idx >= 0) { ocrSelReq = idx; return G_OCRSEL; }
+			return G_NONE;
+		}
 		case BTN_TL: return G_OCR_MATCH_PREV;
 		case BTN_TR: return G_OCR_MATCH_NEXT;
 		case BTN_WEST: case BTN_EAST: return G_OCR_SEND;
@@ -1832,17 +1864,54 @@ namespace banana
 		else
 		{
 			float x = 18, y = 64;
+			const float rowMax = 622;
+			const float fullW = rowMax - 18;
+			const float fs = 18;
+			const float padX = 12;
+			const float padY = 6;
+			const float lineH = 24;
+			const float rowStep = 38;
 			for (int i = 0; i < (int)gOcrWords.size() && y < 240; i++)
 			{
-				float tw = text(gOcrWords[i], false, 18, 0, 0, p.ink, false, 0, true);
-				float cw = tw + 24;
-				if (x + cw > 622 && x > 18) { x = 18; y += 38; }
-				if (y >= 240) break;
+				float oneW = text(gOcrWords[i], false, fs, 0, 0, p.ink, false, 0, true);
+				float cw = oneW + padX * 2;
+				std::vector<rnds::TextLine> lines;
+				const bool wrappedPill = cw > fullW;
+				if (wrappedPill)
+				{
+					if (x > 18) { x = 18; y += rowStep; } /* long pill gets its own row */
+					cw = fullW;
+					if (R) {
+						rnds::TextStyle st; st.font = R; st.size = fs;
+						lines = rnds::layoutWrap(rnds::utf8to32(gOcrWords[i]), st, (int)(cw - padX * 2), 6);
+						float maxLW = 0;
+						for (size_t li = 0; li < lines.size(); li++) {
+							float lw = text(toUtf8(lines[li].text), false, fs, 0, 0, p.ink, false, 0, true);
+							if (lw > maxLW) maxLW = lw;
+						}
+						if (maxLW > 0) cw = maxLW + padX * 2;
+						if (cw > fullW) cw = fullW;
+					}
+				}
+				else if (x + cw > rowMax && x > 18) { x = 18; y += rowStep; }
+				if (cw < 28) cw = 28;
+				float pillH = lines.empty() ? 30.0f : (float)lines.size() * lineH + padY * 2;
+				if (pillH < 30) pillH = 30;
+				if (y + pillH > 280) break;
 				bool on = i == gOcrSel;
-				box(on ? "pick" : "slot", on, x, y, cw, 30);
-				text(gOcrWords[i], false, 18, x + 12, y + 5, on ? p.onPick : p.ink);
-				gOcrWordRects.push_back(OcrRect{ x, y, cw, 30, i });
-				x += cw + 8;
+				box(on ? "pick" : "slot", on, x, y, cw, pillH);
+				if (lines.empty())
+				{
+					text(gOcrWords[i], false, fs, x + padX, y + 5, on ? p.onPick : p.ink);
+				}
+				else
+				{
+					for (size_t li = 0; li < lines.size(); li++)
+						text(toUtf8(lines[li].text), false, fs, x + padX, y + padY + li * lineH, on ? p.onPick : p.ink);
+				}
+				gOcrWordRects.push_back(OcrRect{ x, y, cw, pillH, i });
+				if (wrappedPill) { x = 18; y += pillH + 8; }
+				else x += cw + 8;
 			}
 			// the gloss: the selected word, its reading, the match cycle, the definition (scroll by drag)
 			std::string title = gOcrHead;

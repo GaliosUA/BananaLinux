@@ -3702,6 +3702,8 @@ int main(int argc, char** argv)
 								if (!dict.empty()) setenv("BANANAFRONT_OCR_DICT", dict.c_str(), 1);
 								std::string srv = getConfValue(o.data + "/settings.conf", "ocr_anki_server", "");
 								if (!srv.empty()) setenv("BANANAFRONT_ANKI_SERVER", srv.c_str(), 1);
+								std::string q = getConfValue(o.data + "/settings.conf", "ocr_quality", "");
+								if (!q.empty()) setenv("BANANAFRONT_OCR_QUALITY", q.c_str(), 1);
 								const char* bin = access("/usr/bin/banana-ocr", X_OK) == 0 ? "/usr/bin/banana-ocr" : "/data/ocr-test/banana-ocr";
 								execl(bin, "banana-ocr", shot.c_str(), (char*)nullptr);
 								_exit(127);
@@ -3824,6 +3826,14 @@ int main(int argc, char** argv)
 							else
 							{
 								Settings::GameAction oa = settingsView.ocrPad(ev.code);
+								if (oa == Settings::G_NONE) {
+									int fake = 0;
+									if (ev.key == Key::LEFT) fake = BTN_DPAD_LEFT;
+									else if (ev.key == Key::RIGHT) fake = BTN_DPAD_RIGHT;
+									else if (ev.key == Key::UP) fake = BTN_DPAD_UP;
+									else if (ev.key == Key::DOWN) fake = BTN_DPAD_DOWN;
+									if (fake) oa = settingsView.ocrPad(fake);
+								}
 								if (oa != Settings::G_NONE) { command(oa, ""); want = true; }
 							}
 							return;

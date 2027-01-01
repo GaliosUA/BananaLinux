@@ -122,9 +122,10 @@ export BANANAFRONT_DATA=/data/bananafront
 # package's /usr/share/superdrastic/ocr, so a hand-dropped /data update wins.
 # Exporting the package path (as this did until now) made it candidate one and
 # silently shadowed /data/banana/ocr for the English dictionary.
-# Japanese OCR settings (Settings > System > Japanese OCR): AnkiConnect server and dictionary
+# Japanese OCR settings (Settings > System > Japanese OCR): AnkiConnect server, dictionary and quality
 _ocr_srv=$(setting ocr_anki_server); [ -n "$_ocr_srv" ] && export BANANAFRONT_ANKI_SERVER=${BANANAFRONT_ANKI_SERVER:-$_ocr_srv}
 _ocr_dict=$(setting ocr_dictionary); [ -n "$_ocr_dict" ] && export BANANAFRONT_OCR_DICT=${BANANAFRONT_OCR_DICT:-$_ocr_dict}
+_ocr_q=$(setting ocr_quality); [ -n "$_ocr_q" ] && export BANANAFRONT_OCR_QUALITY=${BANANAFRONT_OCR_QUALITY:-$_ocr_q}
 # the panel without a lease: RetroArch's video_monitor_index (2 the top, 1 the bottom); the other one dark
 L=/data/banana/logs; mkdir -p $L
 [ -f $L/bananafront.log ] && mv -f $L/bananafront.log $L/bananafront.1.log
