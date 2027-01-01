@@ -11,7 +11,7 @@
 # our fork's OCR branch (GaliosUA/SuperDrastic integration/bananads-ocr, rebased on
 # upstream BananaDS 0.6.0 f941158c): the OCR lookup screen (Safir VOCR + dictionaries,
 # AnkiConnect send) and the affine dsline texcoord fix
-BANANADS_VERSION = dfcc77ff4d8ffc64b6a72a8fcf85535916f73dcd
+BANANADS_VERSION = 376da8209824c9b1a03d99763e42d09923e698e4
 BANANADS_SITE = https://github.com/GaliosUA/SuperDrastic.git
 BANANADS_SITE_METHOD = git
 BANANADS_SUBDIR = bananads
